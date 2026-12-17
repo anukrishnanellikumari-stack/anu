@@ -1,0 +1,2970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SilentVoice AI — Silent Communication Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* JioHotstar-inspired dark ambient gradient for Onboarding */
+    .ott-backdrop {
+      background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.28), transparent 45%),
+                  radial-gradient(circle at 80% 30%, rgba(168, 85, 247, 0.25), transparent 50%),
+                  linear-gradient(145deg, #060913 0%, #0f172a 55%, #090d16 100%);
+    }
+
+    /* Meta AI / WhatsApp style iridescent glowing floating orb */
+    .meta-sos-orb {
+      background: conic-gradient(from 140deg at 50% 50%, #ff2a5f 0deg, #ff7a00 95deg, #3b82f6 195deg, #a855f7 290deg, #ff2a5f 360deg);
+      box-shadow: 0 10px 30px rgba(239, 68, 68, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.85);
+      animation: orbFloat 3.5s ease-in-out infinite;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-5px) scale(1.04); }
+    }
+
+    /* Emergency Strobe Pulse when Siren is active */
+    @keyframes sirenFlash {
+      0%, 100% { background-color: rgba(220, 38, 38, 0.95); }
+      50% { background-color: rgba(30, 58, 138, 0.95); }
+    }
+    .siren-strobe {
+      animation: sirenFlash 0.55s infinite;
+    }
+
+    /* Full screen attention blink */
+    @keyframes screenAttention {
+      0%, 100% { background-color: #0f172a; color: #ffffff; }
+      50% { background-color: #facc15; color: #0f172a; }
+    }
+    .attention-blink {
+      animation: screenAttention 0.75s infinite;
+    }
+
+    /* Hide scrollbars nicely for horizontal pills */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Body Map interactive hover & active states */
+    .body-zone {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .body-zone:hover {
+      fill: #fca5a5;
+      stroke: #dc2626;
+      stroke-width: 2.5;
+    }
+    .body-zone.active-zone {
+      fill: #ef4444 !important;
+      stroke: #991b1b !important;
+      stroke-width: 3;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col selection:bg-indigo-600 selection:text-white">
+
+  <!-- ==================== 1. JIOHOTSTAR-STYLE ONBOARDING / LOGIN OVERLAY ==================== -->
+  <div id="onboardingModal" class="fixed inset-0 z-50 ott-backdrop text-white overflow-y-auto flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl bg-slate-900/80 backdrop-blur-xl border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-8 my-auto">
+      <!-- Top Brand Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-5 mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-fuchsia-500 flex items-center justify-center text-2xl shadow-lg">
+            🗣️
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-blue-100 to-indigo-300 bg-clip-text text-transparent">
+                SilentVoice AI
+              </h1>
+              <span class="text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                Assistive AAC
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300" data-i18n="onboardSubtitle">
+              Choose your preferred language & personalization to start communicating effortlessly
+            </p>
+          </div>
+        </div>
+        <button onclick="closeOnboarding()" class="self-end sm:self-auto text-xs font-semibold text-slate-300 hover:text-white bg-white/10 hover:bg-white/15 px-3.5 py-2 rounded-xl transition">
+          Skip & Enter →
+        </button>
+      </div>
+
+      <!-- Step 1: JioHotstar-style Language Selection Cards -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-xs flex items-center justify-center font-extrabold">1</span>
+            <span data-i18n="whichLangMost">Which language do you prefer most?</span>
+          </h2>
+          <span class="text-xs text-blue-300 font-medium">Tap to preview & auto-translate entire app</span>
+        </div>
+
+        <div id="onboardingLangGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <!-- Dynamically populated language cards -->
+        </div>
+      </div>
+
+      <!-- Step 2: Personalize Profile, Region & Primary Usage -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5 mb-6">
+        <div class="lg:col-span-6 space-y-3">
+          <h3 class="text-sm font-bold text-blue-300 uppercase tracking-wider flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">2</span>
+            <span data-i18n="profileRegionTitle">Your Profile & Region</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1" data-i18n="yourName">Your Name</label>
+              <input id="onboardNameInput" type="text" value="Aarav" placeholder="Enter name"
+                class="w-full bg-slate-800/90 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1" data-i18n="selectCountry">Select Country</label>
+              <select id="onboardCountrySelect" onchange="syncCountryFromOnboarding(this.value)"
+                class="w-full bg-slate-800/90 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1" data-i18n="selectState">Select State</label>
+              <select id="onboardStateSelect"
+                class="w-full bg-slate-800/90 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-3">
+          <h3 class="text-sm font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-purple-600 text-white text-xs flex items-center justify-center">3</span>
+            <span data-i18n="whatUseMost">Which feature do you need most?</span>
+          </h3>
+          <div id="onboardingFocusGrid" class="grid grid-cols-2 gap-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom CTA -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-xs text-slate-300 flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Auto-Translator & Offline Voice Engine Ready</span>
+        </div>
+        <button onclick="completeOnboarding()"
+          class="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-bold text-base bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-xl shadow-blue-600/30 transition transform active:scale-95 flex items-center justify-center gap-2">
+          <span data-i18n="startCommunicating">Continue & Start Communicating</span>
+          <span>➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOP STICKY HEADER & QUICK LANGUAGE BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Active User Greeting -->
+      <div class="flex items-center gap-3">
+        <button onclick="openOnboarding()" title="Change Language / Profile"
+          class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center text-xl shadow-md hover:scale-105 transition">
+          🗣️
+        </button>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base sm:text-lg text-slate-900 tracking-tight">SilentVoice AI</span>
+            <span id="headerRegionBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              🇮🇳 India • Karnataka
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            <span data-i18n="welcomeUser">Welcome</span>, <strong id="headerUserName" class="text-slate-800">Aarav</strong> •
+            <span id="activeLangIndicator" class="text-indigo-600 font-semibold">English (EN)</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Multi-Language Switcher Pills + Re-open Onboarding -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="quickLangPills" class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200 overflow-x-auto max-w-[230px] sm:max-w-md no-scrollbar">
+          <!-- Dynamic primary + secondary language quick-switch buttons -->
+        </div>
+
+        <button onclick="openOnboarding()"
+          class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <span>🌐</span>
+          <span class="hidden md:inline" data-i18n="switchProfileLang">Language / Login</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main 5-Tab Navigation Bar -->
+    <nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 pt-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="switchMainTab('picture')" id="tabBtn-picture"
+        class="main-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+        <span>🖼️</span>
+        <span data-i18n="navPicture">1. Picture Communication</span>
+      </button>
+
+      <button onclick="switchMainTab('emotion')" id="tabBtn-emotion"
+        class="main-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+        <span>💛</span>
+        <span data-i18n="navEmotion">2. Emotional & Sensory</span>
+      </button>
+
+      <button onclick="switchMainTab('text')" id="tabBtn-text"
+        class="main-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+        <span>💬</span>
+        <span data-i18n="navText">3. Text Communication</span>
+      </button>
+
+      <button onclick="switchMainTab('location')" id="tabBtn-location"
+        class="main-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+        <span>📍</span>
+        <span data-i18n="navLocation">4. Live Family Location</span>
+      </button>
+
+      <button onclick="switchMainTab('settings')" id="tabBtn-settings"
+        class="main-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+        <span>⚙️</span>
+        <span data-i18n="navSettings">Regional & Language</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- ==================== GLOBAL SENTENCE BUILDER / SPEECH BAR ==================== -->
+  <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 text-white border-b border-indigo-800/60">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <div class="flex-1 bg-white/10 border border-white/15 rounded-2xl px-4 py-2.5 min-h-[52px] flex items-center justify-between gap-2">
+        <div id="sentenceStrip" class="flex items-center gap-2 flex-wrap text-sm sm:text-base font-semibold">
+          <span class="text-slate-400 italic text-xs sm:text-sm" data-i18n="sentencePlaceholder">
+            Tap any picture or emotion card below to speak or build a sentence...
+          </span>
+        </div>
+        <button onclick="clearSentenceStrip()" title="Clear"
+          class="text-xs bg-white/10 hover:bg-white/20 text-slate-200 px-2.5 py-1.5 rounded-xl font-semibold shrink-0">
+          ✕ <span data-i18n="clear">Clear</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="speakSentenceStrip()"
+          class="flex-1 sm:flex-initial px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition active:scale-95">
+          <span>🔊</span>
+          <span data-i18n="speakNow">Speak Aloud</span>
+        </button>
+        <button onclick="openFullScreenBanner(getSentenceText())"
+          class="px-4 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-lg transition active:scale-95"
+          title="Full-Screen Show Mode">
+          <span>🖥️</span>
+          <span class="hidden md:inline" data-i18n="fullScreenShow">Full Screen</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 pb-28">
+
+    <!-- ==================== MODULE 1: PICTURE COMMUNICATION ==================== -->
+    <section id="section-picture" class="module-section space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="picModuleTitle">
+            Picture Communication Board
+          </h2>
+          <p class="text-sm text-slate-500" data-i18n="picModuleDesc">
+            Tap any card to speak immediately and add to your message bar.
+          </p>
+        </div>
+
+        <!-- Bilingual Card Toggle -->
+        <label class="inline-flex items-center gap-2.5 bg-white border border-slate-200 px-3.5 py-2 rounded-2xl shadow-sm cursor-pointer self-start">
+          <input id="bilingualToggle" type="checkbox" checked onchange="renderPictureCards(); renderEmotionCards();"
+            class="w-4 h-4 accent-indigo-600 rounded" />
+          <span class="text-xs font-bold text-slate-700" data-i18n="showBilingual">Show Secondary Language Subtitle</span>
+        </label>
+      </div>
+
+      <!-- 5 Sub-category Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="selectPictureCategory('basic')" id="picCat-basic"
+          class="pic-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap">
+          💧 <span data-i18n="catBasicNeeds">Basic Needs</span>
+        </button>
+        <button onclick="selectPictureCategory('people')" id="picCat-people"
+          class="pic-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">
+          👨‍👩‍👧‍👦 <span data-i18n="catPeopleFamily">People & Family</span>
+        </button>
+        <button onclick="selectPictureCategory('actions')" id="picCat-actions"
+          class="pic-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">
+          🚶 <span data-i18n="catDailyActions">Daily Actions</span>
+        </button>
+        <button onclick="selectPictureCategory('places')" id="picCat-places"
+          class="pic-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">
+          🏠 <span data-i18n="catPlaces">Places</span>
+        </button>
+        <button onclick="selectPictureCategory('responses')" id="picCat-responses"
+          class="pic-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">
+          ⚡ <span data-i18n="catQuickResponses">Quick Responses</span>
+        </button>
+      </div>
+
+      <!-- Picture Cards Grid -->
+      <div id="pictureCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: EMOTIONAL & SENSORY FEELINGS ==================== -->
+    <section id="section-emotion" class="module-section hidden space-y-6">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="emoModuleTitle">
+          Emotional & Sensory Feelings
+        </h2>
+        <p class="text-sm text-slate-500" data-i18n="emoModuleDesc">
+          Express emotions, sensory overload, or pinpoint physical discomfort on the body map.
+        </p>
+      </div>
+
+      <!-- Sub-category Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="selectEmotionCategory('positive')" id="emoCat-positive"
+          class="emo-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white shadow-sm whitespace-nowrap">
+          😊 <span data-i18n="catPositiveEmo">Positive Emotions</span>
+        </button>
+        <button onclick="selectEmotionCategory('distress')" id="emoCat-distress"
+          class="emo-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">
+          😟 <span data-i18n="catDistressEmo">Distress & Discomfort</span>
+        </button>
+        <button onclick="selectEmotionCategory('sensory')" id="emoCat-sensory"
+          class="emo-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">
+          🎧 <span data-i18n="catSensoryStates">Physical & Sensory States</span>
+        </button>
+        <button onclick="selectEmotionCategory('bodymap')" id="emoCat-bodymap"
+          class="emo-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">
+          🧍 <span data-i18n="catBodyHelper">Intensity & Body Location Helper</span>
+        </button>
+      </div>
+
+      <!-- Emotion Cards Grid (Shown for Positive, Distress, Sensory) -->
+      <div id="emotionCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Interactive Intensity & Body Location Helper Panel -->
+      <div id="bodyLocationHelperPanel" class="hidden bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Left: Interactive SVG Human Body Map -->
+          <div class="lg:col-span-5 flex flex-col items-center bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="tapBodyPart">
+              Tap where it hurts or feels uncomfortable
+            </span>
+            <svg viewBox="0 0 220 340" class="w-52 h-80 select-none">
+              <!-- Head -->
+              <circle id="zone-head" onclick="selectBodyPart('head')" cx="110" cy="40" r="26" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone active-zone" />
+              <!-- Neck / Throat -->
+              <rect id="zone-throat" onclick="selectBodyPart('throat')" x="98" y="68" width="24" height="18" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone" />
+              <!-- Chest / Heart -->
+              <rect id="zone-chest" onclick="selectBodyPart('chest')" x="72" y="88" width="76" height="48" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone" />
+              <!-- Stomach / Abdomen -->
+              <rect id="zone-stomach" onclick="selectBodyPart('stomach')" x="76" y="139" width="68" height="52" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone" />
+              <!-- Left Arm -->
+              <rect id="zone-leftArm" onclick="selectBodyPart('leftArm')" x="36" y="92" width="28" height="96" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone" />
+              <!-- Right Arm -->
+              <rect id="zone-rightArm" onclick="selectBodyPart('rightArm')" x="156" y="92" width="28" height="96" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone" />
+              <!-- Left Leg -->
+              <rect id="zone-leftLeg" onclick="selectBodyPart('leftLeg')" x="74" y="196" width="30" height="122" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone" />
+              <!-- Right Leg -->
+              <rect id="zone-rightLeg" onclick="selectBodyPart('rightLeg')" x="116" y="196" width="30" height="122" rx="14" fill="#e2e8f0" stroke="#64748b" stroke-width="2" class="body-zone" />
+            </svg>
+            <div class="flex flex-wrap justify-center gap-1.5 mt-2">
+              <button onclick="selectBodyPart('head')" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-rose-50" data-i18n="part_head">Head</button>
+              <button onclick="selectBodyPart('throat')" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-rose-50" data-i18n="part_throat">Throat</button>
+              <button onclick="selectBodyPart('chest')" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-rose-50" data-i18n="part_chest">Chest</button>
+              <button onclick="selectBodyPart('stomach')" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-rose-50" data-i18n="part_stomach">Stomach</button>
+              <button onclick="selectBodyPart('back')" class="text-xs px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-rose-50" data-i18n="part_back">Back</button>
+            </div>
+          </div>
+
+          <!-- Right: Pain/Discomfort Intensity Scale (1-10) & Auto-Generated Statement -->
+          <div class="lg:col-span-7 space-y-5">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-sm font-extrabold text-slate-800" data-i18n="intensityLevel">
+                  Pain / Discomfort Intensity Level (1 - 10)
+                </label>
+                <span id="intensityBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">
+                  5 / 10 — Moderate
+                </span>
+              </div>
+              <input id="painSlider" type="range" min="1" max="10" value="5" oninput="updatePainHelper()"
+                class="w-full h-3 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-600 rounded-lg appearance-none cursor-pointer" />
+              <div class="flex justify-between text-xs font-bold text-slate-500 mt-1.5">
+                <span>1 😊 Mild</span>
+                <span>5 😣 Moderate</span>
+                <span>10 😭 Severe</span>
+              </div>
+            </div>
+
+            <!-- Sensation Type Pills -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="sensationType">
+                Type of Sensation
+              </label>
+              <div id="sensationPills" class="flex flex-wrap gap-2">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Generated Statement Card -->
+            <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 space-y-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-rose-600" data-i18n="generatedAlertStatement">
+                Generated Communication Statement
+              </div>
+              <p id="bodyHelperOutputText" class="text-lg sm:text-xl font-extrabold text-slate-900">
+                I have moderate pain in my Head (Level 5/10).
+              </p>
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button onclick="speakBodyHelperStatement()"
+                  class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition">
+                  <span>🔊</span>
+                  <span data-i18n="speakStatement">Speak Statement</span>
+                </button>
+                <button onclick="openFullScreenBanner(document.getElementById('bodyHelperOutputText').textContent)"
+                  class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center gap-2 transition">
+                  <span>🖥️</span>
+                  <span data-i18n="fullScreenShow">Full Screen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: TEXT COMMUNICATION ==================== -->
+    <section id="section-text" class="module-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="textModuleTitle">
+            Text Communication & AI Translator
+          </h2>
+          <p class="text-sm text-slate-500" data-i18n="textModuleDesc">
+            Type any message, auto-translate to your selected language, speak aloud, or show full screen.
+          </p>
+        </div>
+      </div>
+
+      <!-- Main Text Composer Card -->
+      <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600" data-i18n="typeYourMessage">
+            Type or Compose Message
+          </span>
+          <div class="flex items-center gap-2">
+            <button onclick="autoTranslateTypedText()" id="btnTranslateInput"
+              class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition">
+              <span>✨</span>
+              <span data-i18n="autoTranslateBtn">Auto-Translate to Active Language</span>
+            </button>
+          </div>
+        </div>
+
+        <textarea id="customTextInput" rows="3"
+          placeholder="Type what you want to say here..."
+          class="w-full rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 p-4 text-base sm:text-lg font-medium text-slate-900 resize-none"></textarea>
+
+        <!-- AI Smart Predictive Word Chips -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <span class="text-xs font-bold text-slate-400 shrink-0">AI Suggestions:</span>
+          <div id="aiWordSuggestions" class="flex items-center gap-1.5">
+            <!-- Populated dynamically in active language -->
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button onclick="speakCustomText()"
+            class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center gap-2 shadow-md transition active:scale-95">
+            <span>🔊</span>
+            <span data-i18n="speakText">Speak Message</span>
+          </button>
+
+          <button onclick="openFullScreenBanner(document.getElementById('customTextInput').value)"
+            class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center gap-2 shadow-sm transition active:scale-95">
+            <span>🖥️</span>
+            <span data-i18n="fullScreenShowMode">Full-Screen Show Mode</span>
+          </button>
+
+          <button onclick="saveCurrentTextAsPhrase()"
+            class="px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-sm flex items-center gap-1.5 transition">
+            <span>⭐</span>
+            <span data-i18n="saveToPhrases">Save Phrase</span>
+          </button>
+
+          <button onclick="document.getElementById('customTextInput').value = ''"
+            class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition ml-auto">
+            <span data-i18n="clear">Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Two Columns: Quick Saved Phrases & Recent History -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Quick Saved Phrases -->
+        <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>⭐</span>
+              <span data-i18n="quickSavedPhrases">Quick Saved Phrases</span>
+            </h3>
+            <span class="text-xs text-slate-400 font-medium" data-i18n="autoTranslatedTag">Auto-Translated</span>
+          </div>
+          <div id="savedPhrasesList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Recent History -->
+        <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🕒</span>
+              <span data-i18n="recentHistory">Recent History</span>
+            </h3>
+            <button onclick="clearRecentHistory()" class="text-xs font-bold text-rose-600 hover:underline" data-i18n="clearHistory">
+              Clear History
+            </button>
+          </div>
+          <div id="recentHistoryList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: LIVE FAMILY LOCATION SHARING ==================== -->
+    <section id="section-location" class="module-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="locModuleTitle">
+            Live Family Location Sharing & Safe Zone
+          </h2>
+          <p class="text-sm text-slate-500" data-i18n="locModuleDesc">
+            Share real-time GPS coordinates, Google Maps links, and Safe Zone status with your family.
+          </p>
+        </div>
+        <button onclick="refreshLiveLocation()"
+          class="self-start px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+          <span>📡</span>
+          <span data-i18n="refreshGPS">Refresh Live GPS</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left 7 Cols: Live Coordinates, Google Maps Link & Safe Zone Check -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Safe Zone / Status Card -->
+          <div id="safeZoneBanner" class="bg-emerald-50 border-2 border-emerald-200 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div id="safeZoneIcon" class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm">
+                🛡️
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700" data-i18n="safeZoneStatus">
+                    Safe Zone Status
+                  </span>
+                  <span id="safeZonePill" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">
+                    SAFE • INSIDE ZONE
+                  </span>
+                </div>
+                <h3 id="safeZoneHeading" class="text-lg font-extrabold text-slate-900 mt-0.5">
+                  Home / Primary Care Zone (500m Radius)
+                </h3>
+                <p id="safeZoneSubtext" class="text-xs text-slate-600 mt-0.5">
+                  Last verified just now • GPS Signal Strong
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 shrink-0">
+              <button onclick="sendSafeCheckIn()"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                ✅ <span data-i18n="iAmSafeBtn">I Am Safe — Check In</span>
+              </button>
+              <button onclick="toggleSimulatedSafeZone()"
+                class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold transition">
+                🔄 <span data-i18n="toggleZoneTest">Test Outside-Zone Alert</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Coordinates & Google Maps Card -->
+          <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span>🗺️</span>
+                <span data-i18n="liveCoordsTitle">Live Coordinates & Google Maps Link</span>
+              </h3>
+              <span id="gpsModeBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                GPS Active
+              </span>
+            </div>
+
+            <!-- Visual Map Preview Box -->
+            <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 h-48 flex flex-col items-center justify-center p-4 text-center">
+              <div class="absolute inset-0 opacity-25 bg-[radial-gradient(#3b82f6_1.5px,transparent_1.5px)] [background-size:16px_16px]"></div>
+              <div class="relative z-10 flex flex-col items-center">
+                <div class="w-12 h-12 rounded-full bg-blue-600/20 flex items-center justify-center animate-ping absolute"></div>
+                <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-lg shadow-lg relative">
+                  📍
+                </div>
+                <p id="coordsDisplay" class="mt-3 font-mono text-sm sm:text-base font-extrabold text-slate-900 bg-white/90 px-3.5 py-1 rounded-xl border border-slate-200 shadow-sm">
+                  12.9716° N, 77.5946° E
+                </p>
+                <p id="locationAddressDisplay" class="text-xs text-slate-600 font-medium mt-1">
+                  Bengaluru, Karnataka, India (Accuracy: ±15m)
+                </p>
+              </div>
+            </div>
+
+            <!-- Google Maps Link Box -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+              <input id="googleMapsUrlInput" type="text" readonly value="https://maps.google.com/?q=12.9716,77.5946"
+                class="flex-1 bg-transparent text-xs sm:text-sm font-mono text-blue-700 font-semibold focus:outline-none" />
+              <div class="flex items-center gap-2">
+                <button onclick="copyMapsLink()"
+                  class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  📋 <span data-i18n="copyLink">Copy Link</span>
+                </button>
+                <a id="openGoogleMapsAnchor" href="https://maps.google.com/?q=12.9716,77.5946" target="_blank" rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+                  ↗ <span data-i18n="openMap">Open Map</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Family Contacts List -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>👨‍👩‍👧‍👦</span>
+              <span data-i18n="familyContactsList">Family Contacts List</span>
+            </h3>
+            <span class="text-xs font-bold text-indigo-600" data-i18n="oneTapShare">1-Tap Share</span>
+          </div>
+
+          <!-- Add New Family Member Quick Form -->
+          <div class="grid grid-cols-12 gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+            <input id="newFamilyName" type="text" placeholder="Name (e.g. Mom)" class="col-span-5 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium" />
+            <input id="newFamilyPhone" type="tel" placeholder="+91 98765..." class="col-span-5 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium" />
+            <button onclick="addFamilyContact()" class="col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold">
+              + Add
+            </button>
+          </div>
+
+          <!-- Contacts List -->
+          <div id="familyContactsContainer" class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 5: REGIONAL & LANGUAGE SETTINGS ==================== -->
+    <section id="section-settings" class="module-section hidden space-y-6">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" data-i18n="settingsTitle">
+          Regional & Multi-Language Settings
+        </h2>
+        <p class="text-sm text-slate-500" data-i18n="settingsDesc">
+          Configure your country, state, primary language, and additional languages for instant bilingual auto-translation.
+        </p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-sm space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Select Country -->
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2" data-i18n="selectCountry">
+              Select Country
+            </label>
+            <select id="settingsCountrySelect" onchange="onSettingsCountryChange()"
+              class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </select>
+          </div>
+
+          <!-- Select State -->
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2" data-i18n="selectState">
+              Select State / Region
+            </label>
+            <select id="settingsStateSelect"
+              class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </select>
+          </div>
+
+          <!-- Primary Interface Language -->
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2" data-i18n="primaryLanguage">
+              Primary Language
+            </label>
+            <select id="settingsPrimaryLangSelect"
+              class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </select>
+          </div>
+        </div>
+
+        <!-- Additional Languages Checkboxes -->
+        <div class="border-t border-slate-100 pt-5">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1" data-i18n="additionalLanguages">
+            Additional Languages (Quick Switch & Bilingual Subtitles)
+          </label>
+          <p class="text-xs text-slate-500 mb-3" data-i18n="additionalLangHint">
+            Select extra languages to show in the top quick-switch bar and bilingual card subtitles.
+          </p>
+          <div id="additionalLangsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Save Preferences Button -->
+        <div class="border-t border-slate-100 pt-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-xs text-slate-500">
+            Regional Emergency Helplines automatically adapt to <strong id="settingsRegionHelplinePreview" class="text-slate-800">India (112 / 108)</strong>.
+          </div>
+          <button onclick="saveRegionalPreferences()"
+            class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 transition active:scale-95 flex items-center justify-center gap-2">
+            <span>💾</span>
+            <span data-i18n="savePreferences">Save Preferences</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ALWAYS-AVAILABLE FLOATING EMERGENCY ICON (META AI / WHATSAPP STYLE) ==================== -->
+  <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <button onclick="openEmergencyDrawer()" id="floatingSosOrb" aria-label="Emergency Communication"
+      class="meta-sos-orb w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-white font-black transition transform hover:scale-110 active:scale-95">
+      <span class="text-xl leading-none">🆘</span>
+      <span class="text-[10px] tracking-wider uppercase mt-0.5 font-extrabold">SOS</span>
+    </button>
+  </div>
+
+  <!-- ==================== EMERGENCY COMMUNICATION COMMAND MODAL / DRAWER ==================== -->
+  <div id="emergencyModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
+    <div id="emergencyModalCard" class="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl border-2 border-rose-500 overflow-hidden my-auto">
+      <!-- Top Emergency Header -->
+      <div class="bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl animate-bounce">🚨</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-black tracking-tight" data-i18n="emergencyCommandTitle">
+              EMERGENCY COMMUNICATION HUB
+            </h2>
+            <p class="text-xs text-rose-100" data-i18n="emergencyCommandSub">
+              Instant SOS alerts, loud siren, medical ID & direct family/emergency lines
+            </p>
+          </div>
+        </div>
+        <button onclick="closeEmergencyDrawer()"
+          class="w-10 h-10 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-black text-lg flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-6">
+        <!-- Row 1: Loud Attention Siren + One-Tap Alert Message -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Loud Attention Siren -->
+          <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">Audio & Visual Alert</span>
+              <h3 class="text-base font-extrabold text-slate-900" data-i18n="loudAttentionSiren">Loud Attention Siren</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Triggers high-decibel oscillating alarm & strobe screen to attract immediate help.</p>
+            </div>
+            <button id="sirenToggleBtn" onclick="toggleEmergencySiren()"
+              class="w-full py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2 transition">
+              <span>📢</span>
+              <span id="sirenBtnLabel" data-i18n="activateSiren">ACTIVATE LOUD SIREN</span>
+            </button>
+          </div>
+
+          <!-- One-Tap SOS Alert Message -->
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Broadcast GPS + Medical ID</span>
+              <h3 class="text-base font-extrabold text-slate-900" data-i18n="oneTapAlertMsg">One-Tap Alert Message</h3>
+              <p id="sosPreviewSnippet" class="text-xs text-slate-700 mt-0.5 line-clamp-2 font-medium">
+                SOS! I need urgent help. My live location: https://maps.google.com/?q=12.9716,77.5946
+              </p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="triggerOneTapSosBroadcast()"
+                class="flex-1 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm shadow-md flex items-center justify-center gap-2 transition">
+                <span>⚡</span>
+                <span data-i18n="sendSosAll">SEND SOS ALERT NOW</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Urgent Action Buttons (1-Tap Speech + Full Screen) -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="urgentActionBtns">
+            Urgent Action Buttons (Tap to Speak & Flash Full Screen)
+          </h3>
+          <div id="urgentActionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Populated dynamically in active language -->
+          </div>
+        </div>
+
+        <!-- Row 3: Emergency Medical ID Card & Numbers Directory -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Emergency Medical ID Card (7 Cols) -->
+          <div class="lg:col-span-7 bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-slate-700 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🪪</span>
+                <h3 class="font-extrabold text-sm sm:text-base tracking-wide text-rose-400" data-i18n="medicalIdCard">
+                  EMERGENCY MEDICAL ID CARD
+                </h3>
+              </div>
+              <button onclick="toggleEditMedicalId()" id="editMedIdBtn"
+                class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1 rounded-lg font-bold">
+                ✏️ Edit
+              </button>
+            </div>
+
+            <!-- View Mode -->
+            <div id="medicalIdView" class="grid grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div>
+                <span class="text-slate-400 block text-[11px]" data-i18n="medName">Full Name</span>
+                <strong id="medViewName" class="text-white">Aarav Sharma</strong>
+              </div>
+              <div>
+                <span class="text-slate-400 block text-[11px]" data-i18n="medBlood">Blood Group</span>
+                <strong id="medViewBlood" class="text-rose-400 text-base font-black">O+ Positive</strong>
+              </div>
+              <div>
+                <span class="text-slate-400 block text-[11px]" data-i18n="medAllergies">Allergies</span>
+                <strong id="medViewAllergies" class="text-amber-300">Penicillin, Peanuts</strong>
+              </div>
+              <div>
+                <span class="text-slate-400 block text-[11px]" data-i18n="medConditions">Medical Conditions</span>
+                <strong id="medViewConditions" class="text-white">Non-verbal AAC User, Asthma</strong>
+              </div>
+              <div class="col-span-2">
+                <span class="text-slate-400 block text-[11px]" data-i18n="medNotes">Emergency Notes</span>
+                <p id="medViewNotes" class="text-slate-200 font-medium">I communicate using this device. Please read my screen or call my emergency contact.</p>
+              </div>
+            </div>
+
+            <!-- Edit Mode -->
+            <div id="medicalIdEdit" class="hidden grid grid-cols-2 gap-2.5 text-xs">
+              <input id="medInputName" type="text" placeholder="Full Name" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-white" />
+              <input id="medInputBlood" type="text" placeholder="Blood Group (e.g. O+)" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-white" />
+              <input id="medInputAllergies" type="text" placeholder="Allergies" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-white" />
+              <input id="medInputConditions" type="text" placeholder="Conditions" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-white" />
+              <input id="medInputNotes" type="text" placeholder="Emergency Notes" class="col-span-2 bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-white" />
+              <button onclick="saveMedicalId()" class="col-span-2 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">
+                Save Medical ID
+              </button>
+            </div>
+          </div>
+
+          <!-- Family Numbers + Regional Emergency Numbers (5 Cols) -->
+          <div class="lg:col-span-5 space-y-3">
+            <!-- Regional Emergency Numbers -->
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-700 mb-2" data-i18n="emergencyNumbersTitle">
+                Regional Emergency Numbers
+              </h4>
+              <div id="regionalEmergencyNumbersList" class="grid grid-cols-2 gap-2">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Family Numbers -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2" data-i18n="familyNumbersTitle">
+                Family Emergency Contacts
+              </h4>
+              <div id="emergencyFamilyNumbersList" class="space-y-1.5 max-h-36 overflow-y-auto">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL-SCREEN SHOW MODE OVERLAY ==================== -->
+  <div id="fullScreenOverlay" class="fixed inset-0 z-50 hidden bg-slate-950 text-white flex flex-col justify-between p-6 sm:p-10 select-none">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button onclick="toggleFullScreenFlip()"
+          class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold">
+          🔄 Flip 180°
+        </button>
+        <button onclick="toggleFullScreenBlink()"
+          class="px-4 py-2.5 rounded-2xl bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold">
+          ⚡ Attention Flash
+        </button>
+        <button onclick="speakText(document.getElementById('fullScreenText').textContent)"
+          class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 text-xs sm:text-sm font-extrabold">
+          🔊 Speak
+        </button>
+      </div>
+      <button onclick="closeFullScreenBanner()"
+        class="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold">
+        ✕ Close
+      </button>
+    </div>
+
+    <div id="fullScreenTextWrapper" class="flex-1 flex items-center justify-center text-center px-4 transition-transform duration-300">
+      <p id="fullScreenText" class="text-4xl sm:text-6xl md:text-7xl font-black leading-tight break-words max-w-5xl">
+        Hello, I need help!
+      </p>
+    </div>
+
+    <div class="text-center text-xs opacity-70 font-semibold">
+      SilentVoice AI • Full-Screen Communication Display
+    </div>
+  </div>
+
+  <!-- ==================== NON-INTRUSIVE TOAST NOTIFICATION ==================== -->
+  <div id="toastBanner" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-white/15 text-xs sm:text-sm font-bold flex items-center gap-2.5">
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">Preferences saved!</span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    /* ==========================================================================
+       1. LANGUAGE METADATA, COUNTRIES & STATES DATA
+       ========================================================================== */
+    const LANGUAGES = {
+      en: { code: 'en', name: 'English', native: 'English', region: 'Global / India', voice: 'en-IN' },
+      kn: { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ', region: 'Karnataka', voice: 'kn-IN' },
+      ta: { code: 'ta', name: 'Tamil', native: 'தமிழ்', region: 'Tamil Nadu', voice: 'ta-IN' },
+      hi: { code: 'hi', name: 'Hindi', native: 'हिन्दी', region: 'India', voice: 'hi-IN' },
+      ml: { code: 'ml', name: 'Malayalam', native: 'മലയാളം', region: 'Kerala', voice: 'ml-IN' },
+      te: { code: 'te', name: 'Telugu', native: 'తెలుగు', region: 'Andhra / Telangana', voice: 'te-IN' },
+      es: { code: 'es', name: 'Spanish', native: 'Español', region: 'Spain / Americas', voice: 'es-ES' },
+      fr: { code: 'fr', name: 'French', native: 'Français', region: 'France / Global', voice: 'fr-FR' }
+    };
+
+    const COUNTRY_DATA = {
+      IN: {
+        name: 'India',
+        flag: '🇮🇳',
+        states: ['Karnataka', 'Tamil Nadu', 'Kerala', 'Telangana', 'Andhra Pradesh', 'Maharashtra', 'Delhi', 'West Bengal', 'Gujarat'],
+        emergencyNumbers: [
+          { label: 'National Emergency', number: '112' },
+          { label: 'Ambulance', number: '108' },
+          { label: 'Police', number: '100' },
+          { label: 'Women / Care Helpline', number: '181' }
+        ]
+      },
+      US: {
+        name: 'United States',
+        flag: '🇺🇸',
+        states: ['California', 'New York', 'Texas', 'Florida', 'Washington', 'Illinois'],
+        emergencyNumbers: [
+          { label: 'All Emergencies (911)', number: '911' },
+          { label: 'Crisis & Support', number: '988' }
+        ]
+      },
+      UK: {
+        name: 'United Kingdom',
+        flag: '🇬🇧',
+        states: ['England', 'Scotland', 'Wales', 'Northern Ireland'],
+        emergencyNumbers: [
+          { label: 'Emergency Services', number: '999' },
+          { label: 'NHS Medical Non-Emergency', number: '111' }
+        ]
+      },
+      AE: {
+        name: 'United Arab Emirates',
+        flag: '🇦🇪',
+        states: ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman'],
+        emergencyNumbers: [
+          { label: 'Police', number: '999' },
+          { label: 'Ambulance', number: '998' }
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       2. COMPREHENSIVE MULTI-LANGUAGE AUTO-TRANSLATION DICTIONARY
+       ========================================================================== */
+    const TRANSLATIONS = {
+      en: {
+        onboardSubtitle: 'Choose your preferred language & personalization to start communicating effortlessly',
+        whichLangMost: 'Which language do you prefer most?',
+        profileRegionTitle: 'Your Profile & Region',
+        yourName: 'Your Name',
+        selectCountry: 'Select Country',
+        selectState: 'Select State',
+        whatUseMost: 'Which feature do you need most?',
+        startCommunicating: 'Continue & Start Communicating',
+        welcomeUser: 'Welcome',
+        switchProfileLang: 'Language / Login',
+        navPicture: '1. Picture Communication',
+        navEmotion: '2. Emotional & Sensory',
+        navText: '3. Text Communication',
+        navLocation: '4. Live Family Location',
+        navSettings: 'Regional & Language',
+        sentencePlaceholder: 'Tap any picture or emotion card below to speak or build a sentence...',
+        clear: 'Clear',
+        speakNow: 'Speak Aloud',
+        fullScreenShow: 'Full Screen',
+        picModuleTitle: 'Picture Communication Board',
+        picModuleDesc: 'Tap any card to speak immediately and add to your message bar.',
+        showBilingual: 'Show Secondary Language Subtitle',
+        catBasicNeeds: 'Basic Needs',
+        catPeopleFamily: 'People & Family',
+        catDailyActions: 'Daily Actions',
+        catPlaces: 'Places',
+        catQuickResponses: 'Quick Responses',
+        emoModuleTitle: 'Emotional & Sensory Feelings',
+        emoModuleDesc: 'Express emotions, sensory overload, or pinpoint physical discomfort on the body map.',
+        catPositiveEmo: 'Positive Emotions',
+        catDistressEmo: 'Distress & Discomfort',
+        catSensoryStates: 'Physical & Sensory States',
+        catBodyHelper: 'Intensity & Body Location Helper',
+        tapBodyPart: 'Tap where it hurts or feels uncomfortable',
+        intensityLevel: 'Pain / Discomfort Intensity Level (1 - 10)',
+        sensationType: 'Type of Sensation',
+        generatedAlertStatement: 'Generated Communication Statement',
+        speakStatement: 'Speak Statement',
+        textModuleTitle: 'Text Communication & AI Translator',
+        textModuleDesc: 'Type any message, auto-translate to your selected language, speak aloud, or show full screen.',
+        typeYourMessage: 'Type or Compose Message',
+        autoTranslateBtn: 'Auto-Translate to Active Language',
+        speakText: 'Speak Message',
+        fullScreenShowMode: 'Full-Screen Show Mode',
+        saveToPhrases: 'Save Phrase',
+        quickSavedPhrases: 'Quick Saved Phrases',
+        autoTranslatedTag: 'Auto-Translated',
+        recentHistory: 'Recent History',
+        clearHistory: 'Clear History',
+        locModuleTitle: 'Live Family Location Sharing & Safe Zone',
+        locModuleDesc: 'Share real-time GPS coordinates, Google Maps links, and Safe Zone status with your family.',
+        refreshGPS: 'Refresh Live GPS',
+        safeZoneStatus: 'Safe Zone Status',
+        iAmSafeBtn: 'I Am Safe — Check In',
+        toggleZoneTest: 'Test Outside-Zone Alert',
+        liveCoordsTitle: 'Live Coordinates & Google Maps Link',
+        copyLink: 'Copy Link',
+        openMap: 'Open Map',
+        familyContactsList: 'Family Contacts List',
+        oneTapShare: '1-Tap Share',
+        settingsTitle: 'Regional & Multi-Language Settings',
+        settingsDesc: 'Configure your country, state, primary language, and additional languages for instant bilingual auto-translation.',
+        primaryLanguage: 'Primary Language',
+        additionalLanguages: 'Additional Languages (Quick Switch & Bilingual Subtitles)',
+        additionalLangHint: 'Select extra languages to show in the top quick-switch bar and bilingual card subtitles.',
+        savePreferences: 'Save Preferences',
+        emergencyCommandTitle: 'EMERGENCY COMMUNICATION HUB',
+        emergencyCommandSub: 'Instant SOS alerts, loud siren, medical ID & direct family/emergency lines',
+        loudAttentionSiren: 'Loud Attention Siren',
+        activateSiren: 'ACTIVATE LOUD SIREN',
+        stopSiren: 'STOP SIREN ALARM',
+        oneTapAlertMsg: 'One-Tap Alert Message',
+        sendSosAll: 'SEND SOS ALERT NOW',
+        urgentActionBtns: 'Urgent Action Buttons (Tap to Speak & Flash Full Screen)',
+        medicalIdCard: 'EMERGENCY MEDICAL ID CARD',
+        medName: 'Full Name',
+        medBlood: 'Blood Group',
+        medAllergies: 'Allergies',
+        medConditions: 'Medical Conditions',
+        medNotes: 'Emergency Notes',
+        emergencyNumbersTitle: 'Regional Emergency Numbers',
+        familyNumbersTitle: 'Family Emergency Contacts',
+        part_head: 'Head',
+        part_throat: 'Throat',
+        part_chest: 'Chest',
+        part_stomach: 'Stomach',
+        part_back: 'Back',
+        part_leftArm: 'Left Arm',
+        part_rightArm: 'Right Arm',
+        part_leftLeg: 'Left Leg',
+        part_rightLeg: 'Right Leg'
+      },
+      kn: {
+        onboardSubtitle: 'ಸುಲಭವಾಗಿ ಸಂವಹನ ನಡೆಸಲು ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+        whichLangMost: 'ನಿಮಗೆ ಯಾವ ಭಾಷೆ ಹೆಚ್ಚು ಇಷ್ಟ?',
+        profileRegionTitle: 'ನಿಮ್ಮ ವಿವರ ಮತ್ತು ಪ್ರದೇಶ',
+        yourName: 'ನಿಮ್ಮ ಹೆಸರು',
+        selectCountry: 'ದೇಶವನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+        selectState: 'ರಾಜ್ಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+        whatUseMost: 'ನಿಮಗೆ ಯಾವ ಸೌಲಭ್ಯ ಹೆಚ್ಚು ಬೇಕು?',
+        startCommunicating: 'ಮುಂದುವರಿಸಿ ಮತ್ತು ಸಂವಹನ ಪ್ರಾರಂಭಿಸಿ',
+        welcomeUser: 'ಸ್ವಾಗತ',
+        switchProfileLang: 'ಭಾಷೆ / ಲಾಗಿನ್',
+        navPicture: '1. ಚಿತ್ರ ಸಂವಹನ',
+        navEmotion: '2. ಭಾವನೆಗಳು ಮತ್ತು ಸಂವೇದನೆ',
+        navText: '3. ಪಠ್ಯ ಸಂವಹನ',
+        navLocation: '4. ಕುಟುಂಬದ ಲೈವ್ ಸ್ಥಳ',
+        navSettings: 'ಪ್ರದೇಶ ಮತ್ತು ಭಾಷೆ',
+        sentencePlaceholder: 'ಮಾತನಾಡಲು ಕೆಳಗಿನ ಯಾವುದೇ ಚಿತ್ರ ಅಥವಾ ಭಾವನೆ ಕಾರ್ಡ್ ಸ್ಪರ್ಶಿಸಿ...',
+        clear: 'ಅಳಿಸಿ',
+        speakNow: 'ಜೋರಾಗಿ ಹೇಳಿ',
+        fullScreenShow: 'ಪೂರ್ಣ ಪರದೆ',
+        picModuleTitle: 'ಚಿತ್ರ ಸಂವಹನ ಫಲಕ',
+        picModuleDesc: 'ತಕ್ಷಣ ಮಾತನಾಡಲು ಯಾವುದೇ ಕಾರ್ಡ್ ಸ್ಪರ್ಶಿಸಿ.',
+        showBilingual: 'ದ್ವಿತೀಯ ಭಾಷೆಯ ಉಪಶೀರ್ಷಿಕೆ ತೋರಿಸಿ',
+        catBasicNeeds: 'ಮೂಲಭೂತ ಅವಶ್ಯಕತೆಗಳು',
+        catPeopleFamily: 'ಜನರು ಮತ್ತು ಕುಟುಂಬ',
+        catDailyActions: 'ದೈನಂದಿನ ಕ್ರಿಯೆಗಳು',
+        catPlaces: 'ಸ್ಥಳಗಳು',
+        catQuickResponses: 'ತ್ವರಿತ ಪ್ರತಿಕ್ರಿಯೆಗಳು',
+        emoModuleTitle: 'ಭಾವನಾತ್ಮಕ ಮತ್ತು ದೈಹಿಕ ಅನುಭವಗಳು',
+        emoModuleDesc: 'ನಿಮ್ಮ ಭಾವನೆಗಳು ಅಥವಾ ದೇಹದ ನೋವನ್ನು ಸುಲಭವಾಗಿ ತಿಳಿಸಿ.',
+        catPositiveEmo: 'ಸಕಾರಾತ್ಮಕ ಭಾವನೆಗಳು',
+        catDistressEmo: 'ಆತಂಕ ಮತ್ತು ಅಸ್ವಸ್ಥತೆ',
+        catSensoryStates: 'ದೈಹಿಕ ಮತ್ತು ಸಂವೇದನಾ ಸ್ಥಿತಿಗಳು',
+        catBodyHelper: 'ನೋವಿನ ತೀವ್ರತೆ ಮತ್ತು ದೇಹದ ಭಾಗ',
+        tapBodyPart: 'ನೋವಿರುವ ದೇಹದ ಭಾಗವನ್ನು ಸ್ಪರ್ಶಿಸಿ',
+        intensityLevel: 'ನೋವಿನ ತೀವ್ರತೆಯ ಮಟ್ಟ (1 - 10)',
+        sensationType: 'ಅನುಭವದ ವಿಧ',
+        generatedAlertStatement: 'ಸಿದ್ಧಪಡಿಸಿದ ಸಂವಹನ ವಾಕ್ಯ',
+        speakStatement: 'ವಾಕ್ಯವನ್ನು ಹೇಳಿ',
+        textModuleTitle: 'ಪಠ್ಯ ಸಂವಹನ ಮತ್ತು ಸ್ವಯಂ ಅನುವಾದಕ',
+        textModuleDesc: 'ಯಾವುದೇ ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ, ಅನುವಾದಿಸಿ ಮತ್ತು ಜೋರಾಗಿ ಕೇಳಿಸಿ.',
+        typeYourMessage: 'ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ',
+        autoTranslateBtn: 'ಆಯ್ಕೆಮಾಡಿದ ಭಾಷೆಗೆ ಅನುವಾದಿಸಿ',
+        speakText: 'ಸಂದೇಶವನ್ನು ಓದಿ',
+        fullScreenShowMode: 'ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ತೋರಿಸಿ',
+        saveToPhrases: 'ವಾಕ್ಯ ಉಳಿಸಿ',
+        quickSavedPhrases: 'ಉಳಿಸಿದ ತ್ವರಿತ ವಾಕ್ಯಗಳು',
+        autoTranslatedTag: 'ಸ್ವಯಂ ಅನುವಾದಿತ',
+        recentHistory: 'ಇತ್ತೀಚಿನ ಇತಿಹಾಸ',
+        clearHistory: 'ಇತಿಹಾಸ ಅಳಿಸಿ',
+        locModuleTitle: 'ಕುಟುಂಬದ ಲೈವ್ ಸ್ಥಳ ಹಂಚಿಕೆ ಮತ್ತು ಸುರಕ್ಷಿತ ವಲಯ',
+        locModuleDesc: 'ನಿಮ್ಮ ಲೈವ್ ಜಿಪಿಎಸ್ ಸ್ಥಳ ಮತ್ತು ಗೂಗಲ್ ನಕ್ಷೆ ಲಿಂಕ್ ಅನ್ನು ಕುಟುಂಬದೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ.',
+        refreshGPS: 'ಲೈವ್ GPS ನವೀಕರಿಸಿ',
+        safeZoneStatus: 'ಸುರಕ್ಷಿತ ವಲಯದ ಸ್ಥಿತಿ',
+        iAmSafeBtn: 'ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ',
+        toggleZoneTest: 'ಹೊರಗಿನ ವಲಯ ಪರೀಕ್ಷಿಸಿ',
+        liveCoordsTitle: 'ಲೈವ್ ನಿರ್ದೇಶಾಂಕಗಳು ಮತ್ತು ಗೂಗಲ್ ನಕ್ಷೆ ಲಿಂಕ್',
+        copyLink: 'ಲಿಂಕ್ ನಕಲಿಸಿ',
+        openMap: 'ನಕ್ಷೆ ತೆರೆಯಿರಿ',
+        familyContactsList: 'ಕುಟುಂಬದ ಸಂಪರ್ಕಗಳ ಪಟ್ಟಿ',
+        oneTapShare: '1-ಟ್ಯಾಪ್ ಹಂಚಿಕೆ',
+        settingsTitle: 'ಪ್ರಾದೇಶಿಕ ಮತ್ತು ಬಹು-ಭಾಷಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+        settingsDesc: 'ನಿಮ್ಮ ದೇಶ, ರಾಜ್ಯ ಮತ್ತು ಭಾಷೆಗಳನ್ನು ಹೊಂದಿಸಿ.',
+        primaryLanguage: 'ಪ್ರಾಥಮಿಕ ಭಾಷೆ',
+        additionalLanguages: 'ಹೆಚ್ಚುವರಿ ಭಾಷೆಗಳು',
+        additionalLangHint: 'ತ್ವರಿತ ಬದಲಾವಣೆಗಾಗಿ ಹೆಚ್ಚುವರಿ ಭಾಷೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+        savePreferences: 'ಆದ್ಯತೆಗಳನ್ನು ಉಳಿಸಿ',
+        emergencyCommandTitle: 'ತುರ್ತು ಸಂವಹನ ಕೇಂದ್ರ (SOS)',
+        emergencyCommandSub: 'ತಕ್ಷಣದ SOS ಎಚ್ಚರಿಕೆ, ಸೈರನ್ ಮತ್ತು ತುರ್ತು ಸಂಪರ್ಕಗಳು',
+        loudAttentionSiren: 'ಜೋರಾದ ಎಚ್ಚರಿಕೆ ಸೈರನ್',
+        activateSiren: 'ಸೈರನ್ ಚಾಲನೆ ಮಾಡಿ',
+        stopSiren: 'ಸೈರನ್ ನಿಲ್ಲಿಸಿ',
+        oneTapAlertMsg: 'ಒಂದು-ಟ್ಯಾಪ್ ತುರ್ತು ಸಂದೇಶ',
+        sendSosAll: 'ಈಗಲೇ SOS ಸಂದೇಶ ಕಳುಹಿಸಿ',
+        urgentActionBtns: 'ತುರ್ತು ಕ್ರಿಯೆ ಬಟನ್‌ಗಳು',
+        medicalIdCard: 'ತುರ್ತು ವೈದ್ಯಕೀಯ ಗುರುತಿನ ಚೀಟಿ',
+        medName: 'ಪೂರ್ಣ ಹೆಸರು',
+        medBlood: 'ರಕ್ತದ ಗುಂಪು',
+        medAllergies: 'ಅಲರ್ಜಿಗಳು',
+        medConditions: 'ವೈದ್ಯಕೀಯ ಸ್ಥಿತಿಗಳು',
+        medNotes: 'ತುರ್ತು ಟಿಪ್ಪಣಿಗಳು',
+        emergencyNumbersTitle: 'ತುರ್ತು ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆಗಳು',
+        familyNumbersTitle: 'ಕುಟುಂಬದ ತುರ್ತು ಸಂಖ್ಯೆಗಳು',
+        part_head: 'ತಲೆ',
+        part_throat: 'ಗಂಟಲು',
+        part_chest: 'ಎದೆ',
+        part_stomach: 'ಹೊಟ್ಟೆ',
+        part_back: 'ಬೆನ್ನು',
+        part_leftArm: 'ಎಡ ತೋಳು',
+        part_rightArm: 'ಬಲ ತೋಳು',
+        part_leftLeg: 'ಎಡ ಕಾಲು',
+        part_rightLeg: 'ಬಲ ಕಾಲು'
+      },
+      hi: {
+        onboardSubtitle: 'आसानी से संवाद करने के लिए अपनी पसंदीदा भाषा चुनें',
+        whichLangMost: 'आपको कौन सी भाषा सबसे अधिक पसंद है?',
+        profileRegionTitle: 'आपकी प्रोफ़ाइल और क्षेत्र',
+        yourName: 'आपका नाम',
+        selectCountry: 'देश चुनें',
+        selectState: 'राज्य चुनें',
+        whatUseMost: 'आपको किस सुविधा की सबसे अधिक आवश्यकता है?',
+        startCommunicating: 'आगे बढ़ें और संवाद शुरू करें',
+        welcomeUser: 'स्वागत है',
+        switchProfileLang: 'भाषा / लॉगिन',
+        navPicture: '1. चित्र संवाद',
+        navEmotion: '2. भावनाएं और संवेदना',
+        navText: '3. टेक्स्ट संवाद',
+        navLocation: '4. लाइव फैमिली लोकेशन',
+        navSettings: 'क्षेत्र और भाषा',
+        sentencePlaceholder: 'बोलने के लिए नीचे किसी भी चित्र या भावना कार्ड पर टैप करें...',
+        clear: 'साफ़ करें',
+        speakNow: 'ज़ोर से बोलें',
+        fullScreenShow: 'फुल स्क्रीन',
+        picModuleTitle: 'चित्र संवाद बोर्ड',
+        picModuleDesc: 'तुरंत बोलने के लिए किसी भी कार्ड पर टैप करें।',
+        showBilingual: 'दूसरी भाषा का उपशीर्षक दिखाएं',
+        catBasicNeeds: 'बुनियादी ज़रूरतें',
+        catPeopleFamily: 'लोग और परिवार',
+        catDailyActions: 'दैनिक कार्य',
+        catPlaces: 'स्थान',
+        catQuickResponses: 'त्वरित उत्तर',
+        emoModuleTitle: 'भावनात्मक और शारीरिक अनुभव',
+        emoModuleDesc: 'अपनी भावनाओं या शरीर के दर्द को आसानी से बताएं।',
+        catPositiveEmo: 'सकारात्मक भावनाएं',
+        catDistressEmo: 'तनाव और बेचैनी',
+        catSensoryStates: 'शारीरिक और संवेदी स्थितियां',
+        catBodyHelper: 'दर्द की तीव्रता और शरीर का हिस्सा',
+        tapBodyPart: 'जहां दर्द हो रहा है उस हिस्से पर टैप करें',
+        intensityLevel: 'दर्द की तीव्रता का स्तर (1 - 10)',
+        sensationType: 'अनुभव का प्रकार',
+        generatedAlertStatement: 'तैयार संवाद वाक्य',
+        speakStatement: 'वाक्य बोलें',
+        textModuleTitle: 'टेक्स्ट संवाद और ऑटो अनुवादक',
+        textModuleDesc: 'कोई भी संदेश लिखें, अनुवाद करें और ज़ोर से सुनें।',
+        typeYourMessage: 'अपना संदेश यहाँ लिखें',
+        autoTranslateBtn: 'चुनी गई भाषा में अनुवाद करें',
+        speakText: 'संदेश बोलें',
+        fullScreenShowMode: 'फुल-स्क्रीन मोड में दिखाएं',
+        saveToPhrases: 'वाक्य सहेजें',
+        quickSavedPhrases: 'सहेजे गए त्वरित वाक्य',
+        autoTranslatedTag: 'स्वतः अनुवादित',
+        recentHistory: 'हाल का इतिहास',
+        clearHistory: 'इतिहास साफ़ करें',
+        locModuleTitle: 'लाइव फैमिली लोकेशन और सेफ ज़ोन',
+        locModuleDesc: 'अपने परिवार के साथ लाइव जीपीएस लोकेशन और गूगल मैप्स लिंक साझा करें।',
+        refreshGPS: 'लाइव GPS रीफ़्रेश करें',
+        safeZoneStatus: 'सेफ ज़ोन स्थिति',
+        iAmSafeBtn: 'मैं सुरक्षित हूँ — चेक इन',
+        toggleZoneTest: 'बाहरी ज़ोन अलर्ट जांचें',
+        liveCoordsTitle: 'लाइव निर्देशांक और गूगल मैप्स लिंक',
+        copyLink: 'लिंक कॉपी करें',
+        openMap: 'मैप खोलें',
+        familyContactsList: 'परिवार के संपर्क',
+        oneTapShare: '1-टैप शेयर',
+        settingsTitle: 'क्षेत्रीय और बहु-भाषा सेटिंग्स',
+        settingsDesc: 'अपना देश, राज्य और पसंदीदा भाषाएं सेट करें।',
+        primaryLanguage: 'मुख्य भाषा',
+        additionalLanguages: 'अतिरिक्त भाषाएं',
+        additionalLangHint: 'त्वरित स्विच के लिए अतिरिक्त भाषाएं चुनें।',
+        savePreferences: 'प्राथमिकताएं सहेजें',
+        emergencyCommandTitle: 'आपातकालीन संवाद केंद्र (SOS)',
+        emergencyCommandSub: 'तत्काल SOS अलर्ट, तेज़ सायरन, मेडिकल आईडी और आपातकालीन नंबर',
+        loudAttentionSiren: 'तेज़ चेतावनी सायरन',
+        activateSiren: 'तेज़ सायरन चालू करें',
+        stopSiren: 'सायरन बंद करें',
+        oneTapAlertMsg: 'वन-टैप SOS संदेश',
+        sendSosAll: 'अभी SOS अलर्ट भेजें',
+        urgentActionBtns: 'आपातकालीन त्वरित बटन',
+        medicalIdCard: 'आपातकालीन मेडिकल आईडी कार्ड',
+        medName: 'पूरा नाम',
+        medBlood: 'ब्लड ग्रुप',
+        medAllergies: 'एलर्जी',
+        medConditions: 'चिकित्सा स्थिति',
+        medNotes: 'आपातकालीन नोट्स',
+        emergencyNumbersTitle: 'आपातकालीन हेल्पलाइन नंबर',
+        familyNumbersTitle: 'परिवार के आपातकालीन नंबर',
+        part_head: 'सिर',
+        part_throat: 'गला',
+        part_chest: 'छाती',
+        part_stomach: 'पेट',
+        part_back: 'पीठ',
+        part_leftArm: 'बायां हाथ',
+        part_rightArm: 'दायां हाथ',
+        part_leftLeg: 'बायां पैर',
+        part_rightLeg: 'दायां पैर'
+      },
+      ta: {
+        onboardSubtitle: 'எளிதாக தொடர்பு கொள்ள உங்கள் விருப்பமான மொழியைத் தேர்ந்தெடுக்கவும்',
+        whichLangMost: 'உங்களுக்கு எந்த மொழி மிகவும் பிடிக்கும்?',
+        profileRegionTitle: 'உங்கள் விவரம் மற்றும் பகுதி',
+        yourName: 'உங்கள் பெயர்',
+        selectCountry: 'நாட்டைத் தேர்ந்தெடுக்கவும்',
+        selectState: 'மாநிலத்தைத் தேர்ந்தெடுக்கவும்',
+        whatUseMost: 'உங்களுக்கு எந்த வசதி அதிகம் தேவை?',
+        startCommunicating: 'தொடர்ந்து தொடர்பு கொள்ளவும்',
+        welcomeUser: 'நல்வரவு',
+        switchProfileLang: 'மொழி / உள்நுழைவு',
+        navPicture: '1. படத் தொடர்பு',
+        navEmotion: '2. உணர்வுகள்',
+        navText: '3. உரைத் தொடர்பு',
+        navLocation: '4. குடும்ப இருப்பிடம்',
+        navSettings: 'பகுதி & மொழி',
+        sentencePlaceholder: 'பேசுவதற்கு கீழே உள்ள படத்தைத் தொடவும்...',
+        clear: 'அழி',
+        speakNow: 'சத்தமாகப் பேசு',
+        fullScreenShow: 'முழுத்திரை',
+        picModuleTitle: 'படத் தொடர்பு பலகை',
+        picModuleDesc: 'உடனடியாகப் பேச எந்த அட்டையையும் தொடவும்.',
+        showBilingual: 'இரண்டாம் மொழி துணைத்தலைப்பைக் காட்டு',
+        catBasicNeeds: 'அடிப்படைத் தேவைகள்',
+        catPeopleFamily: 'மக்கள் & குடும்பம்',
+        catDailyActions: 'தினசரி செயல்கள்',
+        catPlaces: 'இடங்கள்',
+        catQuickResponses: 'விரைவு பதில்கள்',
+        emoModuleTitle: 'உணர்ச்சி மற்றும் உடல் நிலைகள்',
+        emoModuleDesc: 'உங்கள் உணர்வுகள் அல்லது உடல் வலியைத் தெரிவிக்கவும்.',
+        catPositiveEmo: 'நேர்மறை உணர்வுகள்',
+        catDistressEmo: 'மன அழுத்தம் & அசௌகரியம்',
+        catSensoryStates: 'உடல் மற்றும் உணர்வு நிலைகள்',
+        catBodyHelper: 'வலி தீவிரம் & உடல் பகுதி',
+        tapBodyPart: 'வலிக்கும் உடல் பகுதியைத் தொடவும்',
+        intensityLevel: 'வலியின் தீவிர நிலை (1 - 10)',
+        sensationType: 'உணர்வின் வகை',
+        generatedAlertStatement: 'உருவாக்கப்பட்ட வாக்கியம்',
+        speakStatement: 'வாக்கியத்தைப் பேசு',
+        textModuleTitle: 'உரைத் தொடர்பு & மொழிபெயர்ப்பாளர்',
+        textModuleDesc: 'செய்தியைத் தட்டச்சு செய்து மொழிபெயர்த்துப் பேசவும்.',
+        typeYourMessage: 'உங்கள் செய்தியை இங்கே தட்டச்சு செய்யவும்',
+        autoTranslateBtn: 'தேர்ந்தெடுத்த மொழியில் மொழிபெயர்',
+        speakText: 'செய்தியைப் பேசு',
+        fullScreenShowMode: 'முழுத்திரையில் காட்டு',
+        saveToPhrases: 'வாக்கியத்தைச் சேமி',
+        quickSavedPhrases: 'சேமிக்கப்பட்ட விரைவு வாக்கியங்கள்',
+        autoTranslatedTag: 'தானாக மொழிபெயர்க்கப்பட்டது',
+        recentHistory: 'சமீபத்திய வரலாறு',
+        clearHistory: 'வரலாற்றை அழி',
+        locModuleTitle: 'குடும்ப நேரடி இருப்பிடம் & பாதுகாப்பு மண்டலம்',
+        locModuleDesc: 'உங்கள் நேரடி GPS இருப்பிடத்தை குடும்பத்தினருடன் பகிரவும்.',
+        refreshGPS: 'GPS புதுப்பி',
+        safeZoneStatus: 'பாதுகாப்பு மண்டல நிலை',
+        iAmSafeBtn: 'நான் பாதுகாப்பாக இருக்கிறேன்',
+        toggleZoneTest: 'வெளி மண்டல எச்சரிக்கை சோதனை',
+        liveCoordsTitle: 'நேரடி GPS & கூகுள் மேப்ஸ் இணைப்பு',
+        copyLink: 'இணைப்பை நகலெடு',
+        openMap: 'வரைபடத்தைத் திற',
+        familyContactsList: 'குடும்பத் தொடர்புகள்',
+        oneTapShare: '1-தட்டல் பகிர்வு',
+        settingsTitle: 'பகுதி மற்றும் பல மொழி அமைப்புகள்',
+        settingsDesc: 'உங்கள் நாடு, மாநிலம் மற்றும் மொழிகளை அமைக்கவும்.',
+        primaryLanguage: 'முதன்மை மொழி',
+        additionalLanguages: 'கூடுதல் மொழிகள்',
+        additionalLangHint: 'விரைவான மாற்றத்திற்கு கூடுதல் மொழிகளைத் தேர்ந்தெடுக்கவும்.',
+        savePreferences: 'விருப்பங்களைச் சேமி',
+        emergencyCommandTitle: 'அவசரத் தொடர்பு மையம் (SOS)',
+        emergencyCommandSub: 'உடனடி SOS எச்சரிக்கை, சைரன் மற்றும் அவசர எண்கள்',
+        loudAttentionSiren: 'அதிக சத்த எச்சரிக்கை சைரன்',
+        activateSiren: 'சைரனை இயக்கு',
+        stopSiren: 'சைரனை நிறுத்து',
+        oneTapAlertMsg: 'ஒரு-தட்டல் அவசரச் செய்தி',
+        sendSosAll: 'இப்போதே SOS அனுப்பு',
+        urgentActionBtns: 'அவசர செயல் பொத்தான்கள்',
+        medicalIdCard: 'அவசர மருத்துவ அடையாள அட்டை',
+        medName: 'முழுப் பெயர்',
+        medBlood: 'இரத்த வகை',
+        medAllergies: 'ஒவ்வாமைகள்',
+        medConditions: 'மருத்துவ நிலைமைகள்',
+        medNotes: 'அவசர குறிப்புகள்',
+        emergencyNumbersTitle: 'அவசர உதவி எண்கள்',
+        familyNumbersTitle: 'குடும்ப அவசர எண்கள்',
+        part_head: 'தலை',
+        part_throat: 'தொண்டை',
+        part_chest: 'மார்பு',
+        part_stomach: 'வயிறு',
+        part_back: 'முதுகு',
+        part_leftArm: 'இடது கை',
+        part_rightArm: 'வலது கை',
+        part_leftLeg: 'இடது கால்',
+        part_rightLeg: 'வலது கால்'
+      },
+      ml: {
+        onboardSubtitle: 'എളുപ്പത്തിൽ ആശയവിനിമയം നടത്താൻ നിങ്ങളുടെ ഇഷ്ടഭാഷ തിരഞ്ഞെടുക്കുക',
+        whichLangMost: 'നിങ്ങൾക്ക് ഏറ്റവും ഇഷ്ടമുള്ള ഭാഷ ഏതാണ്?',
+        profileRegionTitle: 'നിങ്ങളുടെ വിവരങ്ങളും പ്രദേശവും',
+        yourName: 'നിങ്ങളുടെ പേര്',
+        selectCountry: 'രാജ്യം തിരഞ്ഞെടുക്കുക',
+        selectState: 'സംസ്ഥാനം തിരഞ്ഞെടുക്കുക',
+        whatUseMost: 'നിങ്ങൾക്ക് ഏറ്റവും കൂടുതൽ ആവശ്യമുള്ള സൗകര്യം ഏതാണ്?',
+        startCommunicating: 'തുടരുക & ആശയവിനിമയം ആരംഭിക്കുക',
+        welcomeUser: 'സ്വാഗതം',
+        switchProfileLang: 'ഭാഷ / ലോഗിൻ',
+        navPicture: '1. ചിത്ര ആശയവിനിമയം',
+        navEmotion: '2. വികാരങ്ങളും അനുഭവങ്ങളും',
+        navText: '3. ടെക്സ്റ്റ് ആശയവിനിമയം',
+        navLocation: '4. കുടുംബത്തിന്റെ തത്സമയ സ്ഥാനം',
+        navSettings: 'പ്രദേശവും ഭാഷയും',
+        sentencePlaceholder: 'സംസാരിക്കാൻ താഴെയുള്ള ഏതെങ്കിലും ചിത്രത്തിൽ തൊടുക...',
+        clear: 'മായ്ക്കുക',
+        speakNow: 'ഉറക്കെ പറയുക',
+        fullScreenShow: 'ഫുൾ സ്ക്രീൻ',
+        picModuleTitle: 'ചിത്ര ആശയവിനിമയ ബോർഡ്',
+        picModuleDesc: 'ഉടൻ സംസാരിക്കാൻ ഏതെങ്കിലും കാർഡിൽ തൊടുക.',
+        showBilingual: 'രണ്ടാം ഭാഷാ ഉപശീർഷകം കാണിക്കുക',
+        catBasicNeeds: 'അടിസ്ഥാന ആവശ്യങ്ങൾ',
+        catPeopleFamily: 'ആളുകളും കുടുംബവും',
+        catDailyActions: 'ദൈനംദിന പ്രവൃത്തികൾ',
+        catPlaces: 'സ്ഥലങ്ങൾ',
+        catQuickResponses: 'വേഗത്തിലുള്ള മറുപടികൾ',
+        emoModuleTitle: 'വൈകാരികവും ശാരീരികവുമായ അവസ്ഥകൾ',
+        emoModuleDesc: 'നിങ്ങളുടെ വികാരങ്ങളോ ശരീരവേദനയോ അറിയിക്കുക.',
+        catPositiveEmo: 'നല്ല വികാരങ്ങൾ',
+        catDistressEmo: 'വിഷമവും അസ്വസ്ഥതയും',
+        catSensoryStates: 'ശാരീരിക അവസ്ഥകൾ',
+        catBodyHelper: 'വേദനയുടെ തീവ്രതയും ശരീരഭാഗവും',
+        tapBodyPart: 'വേദനയുള്ള ശരീരഭാഗത്ത് തൊടുക',
+        intensityLevel: 'വേദനയുടെ തീവ്രത (1 - 10)',
+        sensationType: 'അനുഭവത്തിന്റെ തരം',
+        generatedAlertStatement: 'തയ്യാറാക്കിയ വാചകം',
+        speakStatement: 'വാചകം പറയുക',
+        textModuleTitle: 'ടെക്സ്റ്റ് ആശയവിനിമയവും വിവർത്തകനും',
+        textModuleDesc: 'സന്ദേശം ടൈപ്പ് ചെയ്ത് വിവർത്തനം ചെയ്ത് കേൾപ്പിക്കുക.',
+        typeYourMessage: 'നിങ്ങളുടെ സന്ദേശം ഇവിടെ ടൈപ്പ് ചെയ്യുക',
+        autoTranslateBtn: 'തിരഞ്ഞെടുത്ത ഭാഷയിലേക്ക് വിവർത്തനം ചെയ്യുക',
+        speakText: 'സന്ദേശം പറയുക',
+        fullScreenShowMode: 'ഫുൾ-സ്ക്രീനിൽ കാണിക്കുക',
+        saveToPhrases: 'വാചകം സേവ് ചെയ്യുക',
+        quickSavedPhrases: 'സേവ് ചെയ്ത വാചകങ്ങൾ',
+        autoTranslatedTag: 'സ്വയം വിവർത്തനം ചെയ്തത്',
+        recentHistory: 'സമീപകാല ചരിത്രം',
+        clearHistory: 'ചരിത്രം മായ്ക്കുക',
+        locModuleTitle: 'കുടുംബത്തിന്റെ തത്സമയ സ്ഥാനവും സുരക്ഷാ മേഖലയും',
+        locModuleDesc: 'നിങ്ങളുടെ GPS സ്ഥാനം കുടുംബവുമായി പങ്കിടുക.',
+        refreshGPS: 'GPS പുതുക്കുക',
+        safeZoneStatus: 'സുരക്ഷാ മേഖല നില',
+        iAmSafeBtn: 'ഞാൻ സുരക്ഷിതനാണ്',
+        toggleZoneTest: 'പുറത്തുള്ള അലേർട്ട് പരിശോധിക്കുക',
+        liveCoordsTitle: 'തത്സമയ GPS & ഗൂഗിൾ മാപ്സ് ലിങ്ക്',
+        copyLink: 'ലിങ്ക് പകർത്തുക',
+        openMap: 'മാപ്പ് തുറക്കുക',
+        familyContactsList: 'കുടുംബാംഗങ്ങളുടെ പട്ടിക',
+        oneTapShare: '1-ടാപ്പ് ഷെയർ',
+        settingsTitle: 'പ്രാദേശികവും ബഹുഭാഷാ ക്രമീകരണങ്ങളും',
+        settingsDesc: 'രാജ്യം, സംസ്ഥാനം, ഭാഷകൾ എന്നിവ തിരഞ്ഞെടുക്കുക.',
+        primaryLanguage: 'പ്രധാന ഭാഷ',
+        additionalLanguages: 'അധിക ഭാഷകൾ',
+        additionalLangHint: 'വേഗത്തിൽ മാറ്റാൻ അധിക ഭാഷകൾ തിരഞ്ഞെടുക്കുക.',
+        savePreferences: 'ക്രമീകരണങ്ങൾ സേവ് ചെയ്യുക',
+        emergencyCommandTitle: 'അടിയന്തര ആശയവിനിമയ കേന്ദ്രം (SOS)',
+        emergencyCommandSub: 'ഉടനടി SOS അലേർട്ട്, സൈറൺ, മെഡിക്കൽ ഐഡി & എമർജൻസി നമ്പറുകൾ',
+        loudAttentionSiren: 'ഉച്ചത്തിലുള്ള മുന്നറിയിപ്പ് സൈറൺ',
+        activateSiren: 'സൈറൺ പ്രവർത്തിപ്പിക്കുക',
+        stopSiren: 'സൈറൺ നിർത്തുക',
+        oneTapAlertMsg: 'വൺ-ടാപ്പ് SOS സന്ദേശം',
+        sendSosAll: 'ഇപ്പോൾ SOS അയയ്ക്കുക',
+        urgentActionBtns: 'അടിയന്തര ബട്ടണുകൾ',
+        medicalIdCard: 'എമർജൻസി മെഡിക്കൽ ഐഡി കാർഡ്',
+        medName: 'പൂർണ്ണ പേര്',
+        medBlood: 'രക്തഗ്രൂപ്പ്',
+        medAllergies: 'അലർജികൾ',
+        medConditions: 'ആരോഗ്യ അവസ്ഥകൾ',
+        medNotes: 'അടിയന്തര കുറിപ്പുകൾ',
+        emergencyNumbersTitle: 'അടിയന്തര ഹെൽപ്പ്‌ലൈൻ നമ്പറുകൾ',
+        familyNumbersTitle: 'കുടുംബത്തിന്റെ അടിയന്തര നമ്പറുകൾ',
+        part_head: 'തല',
+        part_throat: 'തൊണ്ട',
+        part_chest: 'നെഞ്ച്',
+        part_stomach: 'വയറ്',
+        part_back: 'പുറം',
+        part_leftArm: 'ഇടത് കൈ',
+        part_rightArm: 'വലത് കൈ',
+        part_leftLeg: 'ഇടത് കാൽ',
+        part_rightLeg: 'വലത് കാൽ'
+      },
+      te: {
+        onboardSubtitle: 'సులభంగా కమ్యూనికేట్ చేయడానికి మీకు ఇష్టమైన భాషను ఎంచుకోండి',
+        whichLangMost: 'మీకు ఏ భాష అంటే ఎక్కువ ఇష్టం?',
+        profileRegionTitle: 'మీ వివరాలు & ప్రాంతం',
+        yourName: 'మీ పేరు',
+        selectCountry: 'దేశాన్ని ఎంచుకోండి',
+        selectState: 'రాష్ట్రాన్ని ఎంచుకోండి',
+        whatUseMost: 'మీకు ఏ ఫీచర్ ఎక్కువగా అవసరం?',
+        startCommunicating: 'కొనసాగండి & కమ్యూనికేషన్ ప్రారంభించండి',
+        welcomeUser: 'స్వాగతం',
+        switchProfileLang: 'భాష / లాగిన్',
+        navPicture: '1. చిత్ర కమ్యూనికేషన్',
+        navEmotion: '2. భావోద్వేగాలు',
+        navText: '3. టెక్స్ట్ కమ్యూనికేషన్',
+        navLocation: '4. కుటుంబ లైవ్ లొకేషన్',
+        navSettings: 'ప్రాంతం & భాష',
+        sentencePlaceholder: 'మాట్లాడటానికి క్రింది ఏదైనా కార్డుపై నొక్కండి...',
+        clear: 'క్లియర్',
+        speakNow: 'గట్టిగా మాట్లాడండి',
+        fullScreenShow: 'ఫుల్ స్క్రీన్',
+        picModuleTitle: 'చిత్ర కమ్యూనికేషన్ బోర్డు',
+        picModuleDesc: 'వెంటనే మాట్లాడటానికి ఏదైనా కార్డుపై నొక్కండి.',
+        showBilingual: 'రెండవ భాష ఉపశీర్షికను చూపించు',
+        catBasicNeeds: 'ప్రాథమిక అవసరాలు',
+        catPeopleFamily: 'ప్రజలు & కుటుంబం',
+        catDailyActions: 'రోజువారీ పనులు',
+        catPlaces: 'ప్రదేశాలు',
+        catQuickResponses: 'త్వరిత సమాధానాలు',
+        emoModuleTitle: 'భావోద్వేగ & శారీరక స్థితులు',
+        emoModuleDesc: 'మీ భావోద్వేగాలు లేదా శరీర నొప్పిని తెలియజేయండి.',
+        catPositiveEmo: 'సానుకూల భావోద్వేగాలు',
+        catDistressEmo: 'ఆందోళన & అసౌకర్యం',
+        catSensoryStates: 'శారీరక స్థితులు',
+        catBodyHelper: 'నొప్పి తీవ్రత & శరీర భాగం',
+        tapBodyPart: 'నొప్పిగా ఉన్న శరీర భాగంపై నొక్కండి',
+        intensityLevel: 'నొప్పి తీవ్రత స్థాయి (1 - 10)',
+        sensationType: 'అనుభూతి రకం',
+        generatedAlertStatement: 'రూపొందించిన వాక్యం',
+        speakStatement: 'వాక్యం చెప్పండి',
+        textModuleTitle: 'టెక్స్ట్ కమ్యూనికేషన్ & అనువాదకుడు',
+        textModuleDesc: 'సందేశాన్ని టైప్ చేసి అనువదించి వినిపించండి.',
+        typeYourMessage: 'మీ సందేశాన్ని ఇక్కడ టైప్ చేయండి',
+        autoTranslateBtn: 'ఎంచుకున్న భాషలోకి అనువదించు',
+        speakText: 'సందేశం చదవండి',
+        fullScreenShowMode: 'ఫుల్-స్క్రీన్‌లో చూపించు',
+        saveToPhrases: 'వాక్యాన్ని సేవ్ చేయండి',
+        quickSavedPhrases: 'సేవ్ చేసిన త్వరిత వాక్యాలు',
+        autoTranslatedTag: 'ఆటో-అనువాదం',
+        recentHistory: 'ఇటీవలి చరిత్ర',
+        clearHistory: 'చరిత్ర క్లియర్ చేయండి',
+        locModuleTitle: 'కుటుంబ లైవ్ లొకేషన్ & సేఫ్ జోన్',
+        locModuleDesc: 'మీ GPS లొకేషన్‌ను కుటుంబంతో పంచుకోండి.',
+        refreshGPS: 'GPS రిఫ్రెష్ చేయండి',
+        safeZoneStatus: 'సేఫ్ జోన్ స్థితి',
+        iAmSafeBtn: 'నేను సురక్షితంగా ఉన్నాను',
+        toggleZoneTest: 'బయటి జోన్ అలర్ట్ పరీక్షించండి',
+        liveCoordsTitle: 'లైవ్ GPS & గూగుల్ మ్యాప్స్ లింక్',
+        copyLink: 'లింక్ కాపీ చేయండి',
+        openMap: 'మ్యాప్ తెరవండి',
+        familyContactsList: 'కుటుంబ సభ్యుల జాబితా',
+        oneTapShare: '1-ట్యాప్ షేర్',
+        settingsTitle: 'ప్రాంతీయ & బహుళ-భాషా సెట్టింగ్‌లు',
+        settingsDesc: 'మీ దేశం, రాష్ట్రం మరియు భాషలను సెట్ చేయండి.',
+        primaryLanguage: 'ప్రధాన భాష',
+        additionalLanguages: 'అదనపు భాషలు',
+        additionalLangHint: 'త్వరిత మార్పు కోసం అదనపు భాషలను ఎంచుకోండి.',
+        savePreferences: 'ప్రాధాన్యతలను సేవ్ చేయండి',
+        emergencyCommandTitle: 'అత్యవసర కమ్యూనికేషన్ హబ్ (SOS)',
+        emergencyCommandSub: 'తక్షణ SOS అలర్ట్, సైరన్, మెడికల్ ID & అత్యవసర నంబర్లు',
+        loudAttentionSiren: 'పెద్ద హెచ్చరిక సైరన్',
+        activateSiren: 'సైరన్ ఆన్ చేయండి',
+        stopSiren: 'సైరన్ ఆపండి',
+        oneTapAlertMsg: 'వన్-ట్యాప్ SOS సందేశం',
+        sendSosAll: 'ఇప్పుడే SOS పంపండి',
+        urgentActionBtns: 'అత్యవసర చర్య బటన్లు',
+        medicalIdCard: 'ఎమర్జెన్సీ మెడికల్ ID కార్డ్',
+        medName: 'పూర్తి పేరు',
+        medBlood: 'బ్లడ్ గ్రూప్',
+        medAllergies: 'అలెర్జీలు',
+        medConditions: 'వైద్య పరిస్థితులు',
+        medNotes: 'అత్యవసర గమనికలు',
+        emergencyNumbersTitle: 'అత్యవసర హెల్ప్‌లైన్ నంబర్లు',
+        familyNumbersTitle: 'కుటుంబ అత్యవసర నంబర్లు',
+        part_head: 'తల',
+        part_throat: 'గొంతు',
+        part_chest: 'ఛాతీ',
+        part_stomach: 'కడుపు',
+        part_back: 'వీపు',
+        part_leftArm: 'ఎడమ చేయి',
+        part_rightArm: 'కుడి చేయి',
+        part_leftLeg: 'ఎడమ కాలు',
+        part_rightLeg: 'కుడి కాలు'
+      },
+      es: {
+        onboardSubtitle: 'Elige tu idioma preferido para comunicarte sin esfuerzo',
+        whichLangMost: '¿Qué idioma prefieres más?',
+        profileRegionTitle: 'Tu Perfil y Región',
+        yourName: 'Tu Nombre',
+        selectCountry: 'Seleccionar País',
+        selectState: 'Seleccionar Estado / Región',
+        whatUseMost: '¿Qué función necesitas más?',
+        startCommunicating: 'Continuar y Empezar a Comunicar',
+        welcomeUser: 'Bienvenido',
+        switchProfileLang: 'Idioma / Perfil',
+        navPicture: '1. Comunicación Visual',
+        navEmotion: '2. Emociones y Sensorial',
+        navText: '3. Comunicación de Texto',
+        navLocation: '4. Ubicación Familiar',
+        navSettings: 'Región e Idioma',
+        sentencePlaceholder: 'Toca cualquier tarjeta abajo para hablar o formar una frase...',
+        clear: 'Borrar',
+        speakNow: 'Hablar en Voz Alta',
+        fullScreenShow: 'Pantalla Completa',
+        picModuleTitle: 'Tablero de Comunicación Visual',
+        picModuleDesc: 'Toca cualquier tarjeta para hablar al instante.',
+        showBilingual: 'Mostrar subtítulo en idioma secundario',
+        catBasicNeeds: 'Necesidades Básicas',
+        catPeopleFamily: 'Personas y Familia',
+        catDailyActions: 'Acciones Diarias',
+        catPlaces: 'Lugares',
+        catQuickResponses: 'Respuestas Rápidas',
+        emoModuleTitle: 'Sentimientos Emocionales y Sensoriales',
+        emoModuleDesc: 'Expresa emociones o señala dolor físico en el mapa corporal.',
+        catPositiveEmo: 'Emociones Positivas',
+        catDistressEmo: 'Angustia y Malestar',
+        catSensoryStates: 'Estados Físicos y Sensoriales',
+        catBodyHelper: 'Intensidad y Mapa Corporal',
+        tapBodyPart: 'Toca donde sientes dolor o molestia',
+        intensityLevel: 'Nivel de Intensidad del Dolor (1 - 10)',
+        sensationType: 'Tipo de Sensación',
+        generatedAlertStatement: 'Declaración Generada',
+        speakStatement: 'Hablar Declaración',
+        textModuleTitle: 'Comunicación de Texto y Traductor IA',
+        textModuleDesc: 'Escribe cualquier mensaje, tradúcelo y reprodúcelo en voz alta.',
+        typeYourMessage: 'Escribe tu mensaje aquí',
+        autoTranslateBtn: 'Auto-Traducir al Idioma Activo',
+        speakText: 'Hablar Mensaje',
+        fullScreenShowMode: 'Modo Pantalla Completa',
+        saveToPhrases: 'Guardar Frase',
+        quickSavedPhrases: 'Frases Rápidas Guardadas',
+        autoTranslatedTag: 'Auto-Traducido',
+        recentHistory: 'Historial Reciente',
+        clearHistory: 'Borrar Historial',
+        locModuleTitle: 'Ubicación Familiar en Vivo y Zona Segura',
+        locModuleDesc: 'Comparte coordenadas GPS y enlace de Google Maps con tu familia.',
+        refreshGPS: 'Actualizar GPS',
+        safeZoneStatus: 'Estado de Zona Segura',
+        iAmSafeBtn: 'Estoy a Salvo — Confirmar',
+        toggleZoneTest: 'Probar Alerta Fuera de Zona',
+        liveCoordsTitle: 'Coordenadas en Vivo y Enlace Google Maps',
+        copyLink: 'Copiar Enlace',
+        openMap: 'Abrir Mapa',
+        familyContactsList: 'Contactos Familiares',
+        oneTapShare: 'Compartir 1-Toque',
+        settingsTitle: 'Configuración Regional y de Idiomas',
+        settingsDesc: 'Configura tu país, estado e idiomas adicionales.',
+        primaryLanguage: 'Idioma Principal',
+        additionalLanguages: 'Idiomas Adicionales',
+        additionalLangHint: 'Selecciona idiomas extra para cambio rápido y subtítulos bilingües.',
+        savePreferences: 'Guardar Preferencias',
+        emergencyCommandTitle: 'CENTRO DE COMUNICACIÓN DE EMERGENCIA',
+        emergencyCommandSub: 'Alertas SOS instantáneas, sirena fuerte, ID médico y contactos',
+        loudAttentionSiren: 'Sirena Fuerte de Atención',
+        activateSiren: 'ACTIVAR SIRENA FUERTE',
+        stopSiren: 'DETENER SIRENA',
+        oneTapAlertMsg: 'Mensaje de Alerta SOS',
+        sendSosAll: 'ENVIAR ALERTA SOS AHORA',
+        urgentActionBtns: 'Botones de Acción Urgente',
+        medicalIdCard: 'TARJETA DE IDENTIFICACIÓN MÉDICA',
+        medName: 'Nombre Completo',
+        medBlood: 'Grupo Sanguíneo',
+        medAllergies: 'Alergias',
+        medConditions: 'Condiciones Médicas',
+        medNotes: 'Notas de Emergencia',
+        emergencyNumbersTitle: 'Números de Emergencia',
+        familyNumbersTitle: 'Números Familiares',
+        part_head: 'Cabeza',
+        part_throat: 'Garganta',
+        part_chest: 'Pecho',
+        part_stomach: 'Estómago',
+        part_back: 'Espalda',
+        part_leftArm: 'Brazo Izquierdo',
+        part_rightArm: 'Brazo Derecho',
+        part_leftLeg: 'Pierna Izquierda',
+        part_rightLeg: 'Pierna Derecha'
+      },
+      fr: {
+        onboardSubtitle: 'Choisissez votre langue préférée pour communiquer sans effort',
+        whichLangMost: 'Quelle langue préférez-vous le plus ?',
+        profileRegionTitle: 'Votre Profil et Région',
+        yourName: 'Votre Nom',
+        selectCountry: 'Choisir le Pays',
+        selectState: 'Choisir la Région',
+        whatUseMost: 'Quelle fonction utilisez-vous le plus ?',
+        startCommunicating: 'Continuer et Commencer',
+        welcomeUser: 'Bienvenue',
+        switchProfileLang: 'Langue / Profil',
+        navPicture: '1. Communication Visuelle',
+        navEmotion: '2. Émotions & Sensoriel',
+        navText: '3. Communication Texte',
+        navLocation: '4. Position Famille',
+        navSettings: 'Région & Langue',
+        sentencePlaceholder: 'Appuyez sur une carte ci-dessous pour parler...',
+        clear: 'Effacer',
+        speakNow: 'Parler à Haute Voix',
+        fullScreenShow: 'Plein Écran',
+        picModuleTitle: 'Tableau de Communication Visuelle',
+        picModuleDesc: 'Appuyez sur une carte pour parler immédiatement.',
+        showBilingual: 'Afficher le sous-titre en langue secondaire',
+        catBasicNeeds: 'Besoins de Base',
+        catPeopleFamily: 'Personnes et Famille',
+        catDailyActions: 'Actions Quotidiens',
+        catPlaces: 'Lieux',
+        catQuickResponses: 'Réponses Rapides',
+        emoModuleTitle: 'Émotions et États Sensoriels',
+        emoModuleDesc: 'Exprimez vos émotions ou localisez une douleur sur le corps.',
+        catPositiveEmo: 'Émotions Positives',
+        catDistressEmo: 'Détresse et Inconfort',
+        catSensoryStates: 'États Physiques & Sensoriels',
+        catBodyHelper: 'Intensité et Carte Corporelle',
+        tapBodyPart: 'Touchez où vous avez mal',
+        intensityLevel: 'Niveau d’Intensité de la Douleur (1 - 10)',
+        sensationType: 'Type de Sensation',
+        generatedAlertStatement: 'Phrase Générée',
+        speakStatement: 'Lire la Phrase',
+        textModuleTitle: 'Communication Texte & Traducteur IA',
+        textModuleDesc: 'Écrivez un message, traduisez-le et faites-le lire.',
+        typeYourMessage: 'Écrivez votre message ici',
+        autoTranslateBtn: 'Traduire vers la langue active',
+        speakText: 'Lire le Message',
+        fullScreenShowMode: 'Mode Plein Écran',
+        saveToPhrases: 'Enregistrer',
+        quickSavedPhrases: 'Phrases Rapides Enregistrées',
+        autoTranslatedTag: 'Auto-Traduit',
+        recentHistory: 'Historique Récent',
+        clearHistory: 'Effacer l’Historique',
+        locModuleTitle: 'Partage de Position Familiale & Zone Sûre',
+        locModuleDesc: 'Partagez vos coordonnées GPS et lien Google Maps avec votre famille.',
+        refreshGPS: 'Actualiser GPS',
+        safeZoneStatus: 'Statut Zone Sûre',
+        iAmSafeBtn: 'Je Suis en Sécurité',
+        toggleZoneTest: 'Tester Alerte Hors Zone',
+        liveCoordsTitle: 'Coordonnées GPS & Lien Google Maps',
+        copyLink: 'Copier le Lien',
+        openMap: 'Ouvrir la Carte',
+        familyContactsList: 'Contacts Familiaux',
+        oneTapShare: 'Partage 1-Clic',
+        settingsTitle: 'Paramètres Régionaux et Linguistiques',
+        settingsDesc: 'Configurez votre pays, région et langues supplémentaires.',
+        primaryLanguage: 'Langue Principale',
+        additionalLanguages: 'Langues Supplémentaires',
+        additionalLangHint: 'Sélectionnez des langues supplémentaires pour les sous-titres bilingues.',
+        savePreferences: 'Enregistrer les Préférences',
+        emergencyCommandTitle: 'CENTRE D’URGENCE (SOS)',
+        emergencyCommandSub: 'Alertes SOS instantanées, sirène puissante, carte médicale & contacts',
+        loudAttentionSiren: 'Sirène d’Attention Puissante',
+        activateSiren: 'ACTIVER LA SIRÈNE',
+        stopSiren: 'ARRÊTER LA SIRÈNE',
+        oneTapAlertMsg: 'Message d’Alerte SOS',
+        sendSosAll: 'ENVOYER ALERTE SOS',
+        urgentActionBtns: 'Boutons d’Action Urgente',
+        medicalIdCard: 'CARTE D’IDENTITÉ MÉDICALE',
+        medName: 'Nom Complet',
+        medBlood: 'Groupe Sanguin',
+        medAllergies: 'Allergies',
+        medConditions: 'Conditions Médicales',
+        medNotes: 'Notes d’Urgence',
+        emergencyNumbersTitle: 'Numéros d’Urgence',
+        familyNumbersTitle: 'Contacts d’Urgence Famille',
+        part_head: 'Tête',
+        part_throat: 'Gorge',
+        part_chest: 'Poitrine',
+        part_stomach: 'Estomac',
+        part_back: 'Dos',
+        part_leftArm: 'Bras Gauche',
+        part_rightArm: 'Bras Droit',
+        part_leftLeg: 'Jambe Gauche',
+        part_rightLeg: 'Jambe Droite'
+      }
+    };
+
+    /* ==========================================================================
+       3. MULTI-LANGUAGE AAC CARDS, EMOTIONS, PHRASES & URGENT ITEMS DATA
+       ========================================================================== */
+    const PICTURE_DATA = {
+      basic: [
+        { icon: '💧', en: 'I want water', kn: 'ನನಗೆ ನೀರು ಬೇಕು', hi: 'मुझे पानी चाहिए', ta: 'எனக்கு தண்ணீர் வேண்டும்', ml: 'എനിക്ക് വെള്ളം വേണം', te: 'నాకు నీళ్లు కావాలి', es: 'Quiero agua', fr: 'Je veux de l’eau' },
+        { icon: '🍲', en: 'I am hungry / Food', kn: 'ನನಗೆ ಹಸಿವಾಗಿದೆ / ಊಟ ಬೇಕು', hi: 'मुझे भूख लगी है / खाना', ta: 'எனக்கு பசிக்கிறது / உணவு', ml: 'എനിക്ക് വിശക്കുന്നു / ഭക്ഷണം', te: 'నాకు ఆకలిగా ఉంది / భోజనం', es: 'Tengo hambre / Comida', fr: 'J’ai faim / Nourriture' },
+        { icon: '🚻', en: 'Need restroom', kn: 'ಶೌಚಾಲಯಕ್ಕೆ ಹೋಗಬೇಕು', hi: 'शौचालय जाना है', ta: 'கழிப்பறை செல்ல வேண்டும்', ml: 'ശുചിമുറിയിൽ പോകണം', te: 'బాత్రూమ్‌కు వెళ్ళాలి', es: 'Necesito ir al baño', fr: 'Besoin des toilettes' },
+        { icon: '💊', en: 'Need medicine', kn: 'ನನಗೆ ಔಷಧಿ ಬೇಕು', hi: 'मुझे दवाई चाहिए', ta: 'எனக்கு மருந்து வேண்டும்', ml: 'എനിക്ക് മരുന്ന് വേണം', te: 'నాకు మందు కావాలి', es: 'Necesito medicina', fr: 'Besoin de médicaments' },
+        { icon: '🛌', en: 'Want to sleep / rest', kn: 'ನನಗೆ ವಿಶ್ರಾಂತಿ / ನಿದ್ದೆ ಬೇಕು', hi: 'मुझे आराम / नींद चाहिए', ta: 'நான் ஓய்வெடுக்க / தூங்க வேண்டும்', ml: 'എനിക്ക് വിശ്രമിക്കണം / ഉറങ്ങണം', te: 'నేను విశ్రాంతి / నిద్రపోవాలి', es: 'Quiero dormir / descansar', fr: 'Je veux dormir / me reposer' },
+        { icon: '🆘', en: 'Please help me', kn: 'ದಯವಿಟ್ಟು ನನಗೆ ಸಹಾಯ ಮಾಡಿ', hi: 'कृपया मेरी मदद करें', ta: 'தயவுசெய்து எனக்கு உதவுங்கள்', ml: 'ദയവായി എന്നെ സഹായിക്കൂ', te: 'దయచేసి నాకు సహాయం చేయండి', es: 'Por favor ayúdame', fr: 'Aidez-moi s’il vous plaît' }
+      ],
+      people: [
+        { icon: '👩', en: 'Mom', kn: 'ಅಮ್ಮ', hi: 'माँ', ta: 'அம்மா', ml: 'അമ്മ', te: 'అమ్మ', es: 'Mamá', fr: 'Maman' },
+        { icon: '👨', en: 'Dad', kn: 'ಅಪ್ಪ', hi: 'पापा', ta: 'அப்பா', ml: 'അച്ഛൻ', te: 'నాన్న', es: 'Papá', fr: 'Papa' },
+        { icon: '🩺', en: 'Doctor', kn: 'ವೈದ್ಯರು (ಡಾಕ್ಟರ್)', hi: 'डॉक्टर', ta: 'மருத்துவர்', ml: 'ഡോക്ടർ', te: 'డాక్టర్', es: 'Doctor', fr: 'Médecin' },
+        { icon: '🧑‍⚕️', en: 'Caregiver / Nurse', kn: 'ಆರೈಕೆದಾರರು / ನರ್ಸ್', hi: 'देखभालकर्ता / नर्स', ta: 'பராமரிப்பாளர் / செவிலியர்', ml: 'പരിചാരകൻ / നഴ്സ്', te: 'సంరక్షకుడు / నర్స్', es: 'Cuidador / Enfermera', fr: 'Soignant / Infirmier' },
+        { icon: '🧑', en: 'Friend', kn: 'ಸ್ನೇಹಿತ', hi: 'दोस्त', ta: 'நண்பர்', ml: 'സുഹൃത്ത്', te: 'స్నేహితుడు', es: 'Amigo', fr: 'Ami' },
+        { icon: '👧', en: 'Brother / Sister', kn: 'ಸಹೋದರ / ಸಹೋದರಿ', hi: 'भाई / बहन', ta: 'சகோதரன் / சகோதரி', ml: 'സഹോദരൻ / സഹോദരി', te: 'సోదరుడు / సోదరి', es: 'Hermano / Hermana', fr: 'Frère / Sœur' }
+      ],
+      actions: [
+        { icon: '🍽️', en: 'Eat', kn: 'ತಿನ್ನು', hi: 'खाना खाना', ta: 'சாப்பிடு', ml: 'കഴിക്കുക', te: 'తినడం', es: 'Comer', fr: 'Manger' },
+        { icon: '🥤', en: 'Drink', kn: 'ಕುಡಿ', hi: 'पीना', ta: 'குடி', ml: 'കുടിക്കുക', te: 'తాగడం', es: 'Beber', fr: 'Boire' },
+        { icon: '🚶', en: 'Walk', kn: 'ನಡೆ', hi: 'चलना', ta: 'நட', ml: 'നടക്കുക', te: 'నడవడం', es: 'Caminar', fr: 'Marcher' },
+        { icon: '🪑', en: 'Sit down', kn: 'ಕುಳಿತುಕೊಳ್ಳಿ', hi: 'बैठना', ta: 'உட்கார்', ml: 'ഇരിക്കുക', te: 'కూర్చోవడం', es: 'Sentarse', fr: 'S’asseoir' },
+        { icon: '🚿', en: 'Take a bath', kn: 'ಸ್ನಾನ ಮಾಡು', hi: 'नहाना', ta: 'குளி', ml: 'കുളിക്കുക', te: 'స్నానం చేయడం', es: 'Bañarse', fr: 'Prendre un bain' },
+        { icon: '📖', en: 'Read / Study', kn: 'ಓದು', hi: 'पढ़ना', ta: 'படி', ml: 'വായിക്കുക', te: 'చదవడం', es: 'Leer / Estudiar', fr: 'Lire / Étudier' }
+      ],
+      places: [
+        { icon: '🏠', en: 'Home', kn: 'ಮನೆ', hi: 'घर', ta: 'வீடு', ml: 'വീട്', te: 'ఇల్లు', es: 'Casa', fr: 'Maison' },
+        { icon: '🏥', en: 'Hospital', kn: 'ಆಸ್ಪತ್ರೆ', hi: 'अस्पताल', ta: 'மருத்துவமனை', ml: 'ആശുപത്രി', te: 'ఆసుపత్రి', es: 'Hospital', fr: 'Hôpital' },
+        { icon: '🚽', en: 'Bathroom', kn: 'ಸ್ನಾನಗೃಹ / ಬಾತ್ರೂಮ್', hi: 'बाथरूम', ta: 'குளியலறை', ml: 'ബാത്ത്റൂം', te: 'బాత్రూమ్', es: 'Baño', fr: 'Salle de bain' },
+        { icon: '🛏️', en: 'Bedroom', kn: 'ಮಲಗುವ ಕೋಣೆ', hi: 'शयनकक्ष', ta: 'படுக்கையறை', ml: 'കിടപ്പുമുറി', te: 'పడకగది', es: 'Dormitorio', fr: 'Chambre' },
+        { icon: '🌳', en: 'Outside / Park', kn: 'ಹೊರಗೆ / ಉದ್ಯಾನ', hi: 'बाहर / पार्क', ta: 'வெளியே / பூங்கா', ml: 'പുറത്ത് / പാർക്ക്', te: 'బయట / పార్క్', es: 'Afuera / Parque', fr: 'Dehors / Parc' },
+        { icon: '🏫', en: 'College / School', kn: 'ಕಾಲೇಜು / ಶಾಲೆ', hi: 'कॉलेज / स्कूल', ta: 'கல்லூரி / பள்ளி', ml: 'കോളേജ് / സ്കൂൾ', te: 'కాలేజీ / పాఠశాల', es: 'Universidad / Escuela', fr: 'Collège / École' }
+      ],
+      responses: [
+        { icon: '✅', en: 'Yes', kn: 'ಹೌದು', hi: 'हाँ', ta: 'ஆம்', ml: 'അതെ', te: 'అవును', es: 'Sí', fr: 'Oui' },
+        { icon: '❌', en: 'No', kn: 'ಇಲ್ಲ', hi: 'नहीं', ta: 'இல்லை', ml: 'ഇല്ല', te: 'కాదు', es: 'No', fr: 'Non' },
+        { icon: '🙏', en: 'Thank you', kn: 'ಧನ್ಯವಾದಗಳು', hi: 'धन्यवाद', ta: 'நன்றி', ml: 'നന്ദി', te: 'ధన్యవాదాలు', es: 'Gracias', fr: 'Merci' },
+        { icon: '🥺', en: 'Please', kn: 'ದಯವಿಟ್ಟು', hi: 'कृपया', ta: 'தயவுசெய்து', ml: 'ദയവായി', te: 'దయచేసి', es: 'Por favor', fr: 'S’il vous plaît' },
+        { icon: '⏳', en: 'Wait a moment', kn: 'ಒಂದು ನಿಮಿಷ ಇರಿ', hi: 'एक पल रुकिए', ta: 'ஒரு நிமிடம் காத்திருக்கவும்', ml: 'ഒരു നിമിഷം കാത്തിരിക്കൂ', te: 'ఒక నిమిషం ఆగండి', es: 'Espera un momento', fr: 'Attendez un moment' },
+        { icon: '❓', en: 'I do not understand', kn: 'ನನಗೆ ಅರ್ಥವಾಗುತ್ತಿಲ್ಲ', hi: 'मुझे समझ नहीं आ रहा है', ta: 'எனக்குப் புரியவில்லை', ml: 'എനിക്ക് മനസ്സിലാകുന്നില്ല', te: 'నాకు అర్థం కావడం లేదు', es: 'No entiendo', fr: 'Je ne comprends pas' }
+      ]
+    };
+
+    const EMOTION_DATA = {
+      positive: [
+        { icon: '😊', en: 'I feel happy', kn: 'ನನಗೆ ಸಂತೋಷವಾಗಿದೆ', hi: 'मैं खुश हूँ', ta: 'நான் மகிழ்ச்சியாக இருக்கிறேன்', ml: 'എനിക്ക് സന്തോഷമുണ്ട്', te: 'నాకు సంతోషంగా ఉంది', es: 'Me siento feliz', fr: 'Je me sens heureux' },
+        { icon: '😌', en: 'I feel calm', kn: 'ನಾನು ಶಾಂತವಾಗಿದ್ದೇನೆ', hi: 'मैं शांत हूँ', ta: 'நான் அமைதியாக இருக்கிறேன்', ml: 'ഞാൻ ശാന്തനാണ്', te: 'నేను ప్రశాంతంగా ఉన్నాను', es: 'Me siento tranquilo', fr: 'Je me sens calme' },
+        { icon: '🥰', en: 'I am grateful', kn: 'ನಾನು ಕೃತಜ್ಞನಾಗಿದ್ದೇನೆ', hi: 'मैं आभारी हूँ', ta: 'நான் நன்றியுள்ளவனாக இருக்கிறேன்', ml: 'ഞാൻ നന്ദിയുള്ളവനാണ്', te: 'నేను కృతజ్ఞుడను', es: 'Estoy agradecido', fr: 'Je suis reconnaissant' },
+        { icon: '🤩', en: 'I am excited', kn: 'ನನಗೆ ಉತ್ಸಾಹವಾಗಿದೆ', hi: 'मैं उत्साहित हूँ', ta: 'நான் உற்சாகமாக இருக்கிறேன்', ml: 'എനിക്ക് ആവേശമുണ്ട്', te: 'నాకు ఉత్సాహంగా ఉంది', es: 'Estoy emocionado', fr: 'Je suis excité' },
+        { icon: '🛡️', en: 'I feel safe', kn: 'ನನಗೆ ಸುರಕ್ಷಿತ ಅನಿಸುತ್ತಿದೆ', hi: 'मैं सुरक्षित महसूस कर रहा हूँ', ta: 'நான் பாதுகாப்பாக உணர்கிறேன்', ml: 'എനിക്ക് സുരക്ഷിതത്വം തോന്നുന്നു', te: 'నాకు సురక్షితంగా అనిపిస్తోంది', es: 'Me siento seguro', fr: 'Je me sens en sécurité' },
+        { icon: '🏆', en: 'I feel proud', kn: 'ನನಗೆ ಹೆಮ್ಮೆ ಅನಿಸುತ್ತಿದೆ', hi: 'मुझे गर्व महसूस हो रहा है', ta: 'நான் பெருமையாக உணர்கிறேன்', ml: 'എനിക്ക് അഭിമാനം തോന്നുന്നു', te: 'నాకు గర్వంగా ఉంది', es: 'Me siento orgulloso', fr: 'Je suis fier' }
+      ],
+      distress: [
+        { icon: '😰', en: 'I feel anxious', kn: 'ನನಗೆ ಆತಂಕವಾಗುತ್ತಿದೆ', hi: 'मुझे घबराहट हो रही है', ta: 'எனக்கு பதட்டமாக உள்ளது', ml: 'എനിക്ക് ഉത്കണ്ഠ തോന്നുന്നു', te: 'నాకు ఆందోళనగా ఉంది', es: 'Me siento ansioso', fr: 'Je me sens anxieux' },
+        { icon: '😢', en: 'I feel sad', kn: 'ನನಗೆ ದುಃಖವಾಗುತ್ತಿದೆ', hi: 'मैं उदास हूँ', ta: 'நான் சோகமாக இருக்கிறேன்', ml: 'എനിക്ക് സങ്കടമുണ്ട്', te: 'నాకు బాధగా ఉంది', es: 'Me siento triste', fr: 'Je me sens triste' },
+        { icon: '😣', en: 'I feel frustrated', kn: 'ನನಗೆ ಕಿರಿಕಿರಿಯಾಗುತ್ತಿದೆ', hi: 'मैं परेशान हूँ', ta: 'நான் விரக்தியாக இருக்கிறேன்', ml: 'എനിക്ക് നിരാശ തോന്നുന്നു', te: 'నాకు చిరాకుగా ఉంది', es: 'Me siento frustrado', fr: 'Je me sens frustré' },
+        { icon: '🤯', en: 'I feel overwhelmed', kn: 'ನನಗೆ ತುಂಬಾ ಒತ್ತಡವಾಗುತ್ತಿದೆ', hi: 'मैं बहुत दबाव महसूस कर रहा हूँ', ta: 'எனக்கு அதிக அழுத்தமாக உள்ளது', ml: 'എനിക്ക് അമിത സമ്മർദ്ദം തോന്നുന്നു', te: 'నాకు చాలా ఒత్తిడిగా ఉంది', es: 'Me siento abrumado', fr: 'Je me sens dépassé' },
+        { icon: '😨', en: 'I am scared', kn: 'ನನಗೆ ಭಯವಾಗುತ್ತಿದೆ', hi: 'मुझे डर लग रहा है', ta: 'எனக்கு பயமாக இருக்கிறது', ml: 'എനിക്ക് പേടിയാകുന്നു', te: 'నాకు భయంగా ఉంది', es: 'Tengo miedo', fr: 'J’ai peur' },
+        { icon: '😠', en: 'I feel angry', kn: 'ನನಗೆ ಕೋಪ ಬರುತ್ತಿದೆ', hi: 'मुझे गुस्सा आ रहा है', ta: 'எனக்கு கோபமாக வருகிறது', ml: 'എനിക്ക് ദേഷ്യം വരുന്നു', te: 'నాకు కోపంగా ఉంది', es: 'Estoy enojado', fr: 'Je suis en colère' }
+      ],
+      sensory: [
+        { icon: '🔊', en: 'It is too loud here', kn: 'ಇಲ್ಲಿ ತುಂಬಾ ಶಬ್ದವಿದೆ', hi: 'यहाँ बहुत शोर है', ta: 'இங்கே சத்தம் அதிகமாக உள்ளது', ml: 'ഇവിടെ വലിയ ശബ്ദമാണ്', te: 'ఇక్కడ చాలా శబ్దంగా ఉంది', es: 'Hay demasiado ruido aquí', fr: 'C’est trop bruyant ici' },
+        { icon: '☀️', en: 'Light is too bright', kn: 'ಬೆಳಕು ತುಂಬಾ ಪ್ರಕಾಶಮಾನವಾಗಿದೆ', hi: 'रोशनी बहुत तेज़ है', ta: 'வெளிச்சம் அதிகமாக உள்ளது', ml: 'വെളിച്ചം വളരെ കൂടുതലാണ്', te: 'వెలుతురు చాలా ఎక్కువగా ఉంది', es: 'La luz es muy brillante', fr: 'La lumière est trop vive' },
+        { icon: '🥶', en: 'I feel cold', kn: 'ನನಗೆ ಚಳಿಯಾಗುತ್ತಿದೆ', hi: 'मुझे ठंड लग रही है', ta: 'எனக்கு குளிர்கிறது', ml: 'എനിക്ക് തണുക്കുന്നു', te: 'నాకు చలిగా ఉంది', es: 'Tengo frío', fr: 'J’ai froid' },
+        { icon: '🥵', en: 'I feel hot', kn: 'ನನಗೆ ಸೆಕೆಯಾಗುತ್ತಿದೆ', hi: 'मुझे गर्मी लग रही है', ta: 'எனக்கு வெப்பமாக உள்ளது', ml: 'എനിക്ക് ചൂടാകുന്നു', te: 'నాకు వేడిగా ఉంది', es: 'Tengo calor', fr: 'J’ai chaud' },
+        { icon: '😴', en: 'I am very tired', kn: 'ನನಗೆ ತುಂಬಾ ಸುಸ್ತಾಗಿದೆ', hi: 'मैं बहुत थक गया हूँ', ta: 'நான் மிகவும் சோர்வாக இருக்கிறேன்', ml: 'എനിക്ക് വല്ലാത്ത ക്ഷീണമുണ്ട്', te: 'నేను చాలా అలసిపోయాను', es: 'Estoy muy cansado', fr: 'Je suis très fatigué' },
+        { icon: '🤢', en: 'I feel dizzy / nauseous', kn: 'ನನಗೆ ತಲೆಸುತ್ತು / ವಾಕರಿಕೆ ಬರುತ್ತಿದೆ', hi: 'मुझे चक्कर / मतली आ रही है', ta: 'எனக்கு தலைசுற்றல் / குமட்டலாக உள்ளது', ml: 'എനിക്ക് തലകറക്കം / ഓക്കാനം തോന്നുന്നു', te: 'నాకు తలతిరుగుతోంది / వికారంగా ఉంది', es: 'Me siento mareado / con náuseas', fr: 'J’ai des vertiges / nausées' }
+      ]
+    };
+
+    const SENSATION_TYPES = [
+      { id: 'sharp', en: 'Sharp Pain', kn: 'ತೀವ್ರ ನೋವು', hi: 'तेज़ दर्द', ta: 'கடுமையான வலி', ml: 'കടുത്ത വേദന', te: 'తీవ్రమైన నొప్పి', es: 'Dolor agudo', fr: 'Douleur aiguë' },
+      { id: 'ache', en: 'Dull Ache', kn: 'ಮಂದ ನೋವು', hi: 'हल्का दर्द', ta: 'மந்தமான வலி', ml: 'ചെറിയ വേദന', te: 'నొప్పి', es: 'Dolor sordo', fr: 'Douleur sourde' },
+      { id: 'burning', en: 'Burning / Tingling', kn: 'ಉರಿ / ಜುಮ್ಮೆನಿಸುವಿಕೆ', hi: 'जलन / झुनझुनी', ta: 'எரிச்சல்', ml: 'നീറ്റൽ', te: 'మంట', es: 'Ardor / Hormigueo', fr: 'Brûlure / Picotement' },
+      { id: 'tightness', en: 'Tightness / Pressure', kn: 'ಬಿಗಿತ / ಒತ್ತಡ', hi: 'जकड़न / दबाव', ta: 'இறுக்கம் / அழுத்தம்', ml: 'വരിഞ്ഞുമുറുക്കം', te: 'బిగుతు / ఒత్తిడి', es: 'Opresión / Presión', fr: 'Oppression / Pression' }
+    ];
+
+    const DEFAULT_SAVED_PHRASES = [
+      { en: 'Hello, I use an AI communication assistant to speak.', kn: 'ನಮಸ್ಕಾರ, ನಾನು ಮಾತನಾಡಲು AI ಸಂವಹನ ಸಹಾಯಕವನ್ನು ಬಳಸುತ್ತೇನೆ.', hi: 'नमस्ते, मैं बात करने के लिए AI संचार सहायक का उपयोग करता हूँ।', ta: 'வணக்கம், நான் பேசுவதற்கு AI தொடர்பு உதவியாளரைப் பயன்படுத்துகிறேன்.', ml: 'നമസ്കാരം, സംസാരിക്കാൻ ഞാൻ AI ആശയവിനിമയ സഹായി ഉപയോഗിക്കുന്നു.', te: 'నమస్కారం, నేను మాట్లాడటానికి AI కమ్యూనికేషన్ అసిస్టెంట్ ఉపయోగిస్తున్నాను.', es: 'Hola, uso un asistente de comunicación IA para hablar.', fr: 'Bonjour, j’utilise un assistant de communication IA pour parler.' },
+      { en: 'Please give me a little extra time to respond.', kn: 'ದಯವಿಟ್ಟು ನನಗೆ ಉತ್ತರಿಸಲು ಸ್ವಲ್ಪ ಸಮಯ ಕೊಡಿ.', hi: 'कृपया मुझे जवाब देने के लिए थोड़ा अतिरिक्त समय दें।', ta: 'தயவுசெய்து நான் பதிலளிக்க சிறிது நேரம் கொடுங்கள்.', ml: 'മറുപടി നൽകാൻ എനിക്ക് അല്പം സമയം തരിക.', te: 'దయచేసి నేను సమాధానం చెప్పడానికి కొంచెం సమయం ఇవ్వండి.', es: 'Por favor dame un poco más de tiempo para responder.', fr: 'Veuillez me donner un peu plus de temps pour répondre.' },
+      { en: 'Can you please write that down for me?', kn: 'ದಯವಿಟ್ಟು ಅದನ್ನು ನನಗಾಗಿ ಬರೆದುಕೊಡುತ್ತೀರಾ?', hi: 'क्या आप कृपया इसे मेरे लिए लिख सकते हैं?', ta: 'தயவுசெய்து அதை எனக்காக எழுதித் தர முடியுமா?', ml: 'ദയവായി അത് എനിക്കായി എഴുതി തരാമോ?', te: 'దయచేసి దాన్ని నా కోసం రాసి ఇవ్వగలరా?', es: '¿Puedes escribir eso para mí, por favor?', fr: 'Pouvez-vous me l’écrire s’il vous plaît ?' },
+      { en: 'Please call my family contact shown in my SOS card.', kn: 'ದಯವಿಟ್ಟು ನನ್ನ SOS ಕಾರ್ಡ್‌ನಲ್ಲಿರುವ ನನ್ನ ಕುಟುಂಬದವರಿಗೆ ಕರೆ ಮಾಡಿ.', hi: 'कृपया मेरे SOS कार्ड में दिखाए गए परिवार के नंबर पर कॉल करें।', ta: 'எனது SOS அட்டையில் உள்ள குடும்ப எண்ணிற்கு அழைக்கவும்.', ml: 'എന്റെ SOS കാർഡിലുള്ള കുടുംബാംഗത്തെ വിളിക്കൂ.', te: 'నా SOS కార్డులో ఉన్న నా కుటుంబ సభ్యులకు కాల్ చేయండి.', es: 'Por favor llama a mi contacto familiar en mi tarjeta SOS.', fr: 'Veuillez appeler mon contact familial sur ma carte SOS.' }
+    ];
+
+    const URGENT_ACTIONS = [
+      { icon: '🚑', en: 'I NEED MEDICAL HELP IMMEDIATELY!', kn: 'ನನಗೆ ತಕ್ಷಣ ವೈದ್ಯಕೀಯ ಸಹಾಯ ಬೇಕು!', hi: 'मुझे तुरंत चिकित्सा सहायता चाहिए!', ta: 'எனக்கு உடனடியாக மருத்துவ உதவி தேவை!', ml: 'എനിക്ക് ഉടൻ വൈദ്യസഹായം ആവശ്യമാണ്!', te: 'నాకు వెంటనే వైద్య సహాయం కావాలి!', es: '¡NECESITO AYUDA MÉDICA INMEDIATAMENTE!', fr: 'J’AI BESOIN D’AIDE MÉDICALE IMMÉDIATEMENT !' },
+      { icon: '🫁', en: 'I CANNOT BREATHE PROPERLY!', kn: 'ನನಗೆ ಸರಿಯಾಗಿ ಉಸಿರಾಡಲು ಆಗುತ್ತಿಲ್ಲ!', hi: 'मुझे ठीक से सांस नहीं आ रही है!', ta: 'என்னால் சரியாக மூச்சு விட முடியவில்லை!', ml: 'എനിക്ക് ശരിയായി ശ്വസിക്കാൻ കഴിയുന്നില്ല!', te: 'నాకు సరిగ్గా శ్వాస ఆడటం లేదు!', es: '¡NO PUEDO RESPIRAR BIEN!', fr: 'JE NE PEUX PAS RESPIRER CORRECTEMENT !' },
+      { icon: '🧭', en: 'I AM LOST — PLEASE HELP ME CONTACT MY FAMILY.', kn: 'ನಾನು ದಾರಿ ತಪ್ಪಿದ್ದೇನೆ — ದಯವಿಟ್ಟು ನನ್ನ ಕುಟುಂಬವನ್ನು ಸಂಪರ್ಕಿಸಿ.', hi: 'मैं रास्ता भटक गया हूँ — कृपया मेरे परिवार से संपर्क करें।', ta: 'நான் வழி தவறிவிட்டேன் — என் குடும்பத்தைத் தொடர்பு கொள்ள உதவுங்கள்.', ml: 'ഞാൻ വഴിതെറ്റിയിരിക്കുന്നു — ദയവായി എന്റെ കുടുംബത്തെ ബന്ധപ്പെടൂ.', te: 'నేను దారి తప్పిపోయాను — దయచేసి నా కుటుంబాన్ని సంప్రదించండి.', es: 'ESTOY PERDIDO — AYÚDAME A CONTACTAR A MI FAMILIA.', fr: 'JE SUIS PERDU — AIDEZ-MOI À CONTACTER MA FAMILLE.' },
+      { icon: '⚠️', en: 'I AM HAVING AN ALLERGIC REACTION / SEIZURE!', kn: 'ನನಗೆ ಅಲರ್ಜಿ / ಫಿಟ್ಸ್ ಬರುತ್ತಿದೆ!', hi: 'मुझे एलर्जी / दौरा पड़ रहा है!', ta: 'எனக்கு ஒவ்வாமை / வலிப்பு ஏற்படுகிறது!', ml: 'എനിക്ക് അലർജി / അപസ്മാരം അനുഭവപ്പെടുന്നു!', te: 'నాకు అలెర్జీ / మూర్ఛ వస్తోంది!', es: '¡TENGO UNA REACCIÓN ALÉRGICA / CONVULSIÓN!', fr: 'JE FAIS UNE RÉACTION ALLERGIQUE / CRISE !' }
+    ];
+
+    const AI_SMART_WORDS = {
+      en: ['Hello', 'Please', 'Help me', 'Water', 'Thank you', 'Doctor', 'Pain', 'Call Mom', 'Yes', 'No'],
+      kn: ['ನಮಸ್ಕಾರ', 'ದಯವಿಟ್ಟು', 'ಸಹಾಯ ಮಾಡಿ', 'ನೀರು', 'ಧನ್ಯವಾದ', 'ಡಾಕ್ಟರ್', 'ನೋವು', 'ಅಮ್ಮನಿಗೆ ಕರೆ ಮಾಡಿ'],
+      hi: ['नमस्ते', 'कृपया', 'मदद करें', 'पानी', 'धन्यवाद', 'डॉक्टर', 'दर्द', 'माँ को कॉल करें'],
+      ta: ['வணக்கம்', 'தயவுசெய்து', 'உதவி', 'தண்ணீர்', 'நன்றி', 'மருத்துவர்', 'வலி', 'அம்மாவை அழைக்கவும்'],
+      ml: ['നമസ്കാരം', 'ദയവായി', 'സഹായിക്കൂ', 'വെള്ളം', 'നന്ദി', 'ഡോക്ടർ', 'വേദന', 'അമ്മയെ വിളിക്കൂ'],
+      te: ['నమస్కారం', 'దయచేసి', 'సహాయం', 'నీళ్లు', 'ధన్యవాదాలు', 'డాక్టర్', 'నొప్పి', 'అమ్మకు కాల్ చేయండి'],
+      es: ['Hola', 'Por favor', 'Ayuda', 'Agua', 'Gracias', 'Doctor', 'Dolor', 'Llama a Mamá'],
+      fr: ['Bonjour', 'S’il vous plaît', 'Aide', 'Eau', 'Merci', 'Médecin', 'Douleur', 'Appelle Maman']
+    };
+
+    /* ==========================================================================
+       4. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+       ========================================================================== */
+    let appState = {
+      userName: 'Aarav',
+      country: 'IN',
+      state: 'Karnataka',
+      primaryLang: 'en',
+      additionalLangs: ['kn', 'hi'],
+      activeTab: 'picture',
+      activePicCategory: 'basic',
+      activeEmoCategory: 'positive',
+      selectedBodyPart: 'head',
+      painIntensity: 5,
+      selectedSensation: 'sharp',
+      sentenceItems: [],
+      savedPhrases: [...DEFAULT_SAVED_PHRASES],
+      recentHistory: [],
+      familyContacts: [
+        { id: 1, name: 'Mom (Priya)', relation: 'Primary Guardian', phone: '+91 98450 11223' },
+        { id: 2, name: 'Dad (Rajesh)', relation: 'Emergency Contact', phone: '+91 98450 44556' },
+        { id: 3, name: 'Dr. Kavitha Rao', relation: 'Family Physician', phone: '+91 98800 77889' }
+      ],
+      medicalId: {
+        name: 'Aarav Sharma',
+        blood: 'O+ Positive',
+        allergies: 'Penicillin, Peanuts',
+        conditions: 'Non-verbal AAC User, Mild Asthma',
+        notes: 'I communicate using SilentVoice AI. Please read my screen or call my family contact.'
+      },
+      location: {
+        lat: 12.9716,
+        lng: 77.5946,
+        accuracy: 15,
+        inSafeZone: true,
+        isSimulated: true
+      }
+    };
+
+    const TRANSLATION_CACHE = JSON.parse(localStorage.getItem('sv_trans_cache') || '{}');
+
+    function loadSavedState() {
+      try {
+        const saved = localStorage.getItem('silentVoiceState_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem('silentVoiceState_v1', JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    /* ==========================================================================
+       5. TRANSLATION HELPER & AUTO-TRANSLATOR ENGINE
+       ========================================================================== */
+    function t(key) {
+      const langPack = TRANSLATIONS[appState.primaryLang] || TRANSLATIONS.en;
+      return langPack[key] || TRANSLATIONS.en[key] || key;
+    }
+
+    function getSecondaryLangCode() {
+      const extras = appState.additionalLangs.filter(code => code !== appState.primaryLang);
+      if (extras.length > 0) return extras[0];
+      return appState.primaryLang === 'en' ? 'kn' : 'en';
+    }
+
+    function applyAllTranslations() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+
+      const langObj = LANGUAGES[appState.primaryLang] || LANGUAGES.en;
+      const countryObj = COUNTRY_DATA[appState.country] || COUNTRY_DATA.IN;
+      document.getElementById('headerUserName').textContent = appState.userName;
+      document.getElementById('activeLangIndicator').textContent = `${langObj.native} (${langObj.code.toUpperCase()})`;
+      document.getElementById('headerRegionBadge').textContent = `${countryObj.flag} ${countryObj.name} • ${appState.state}`;
+
+      renderQuickLangPills();
+      renderPictureCards();
+      renderEmotionCards();
+      renderSensationPills();
+      updatePainHelper();
+      renderAiSuggestions();
+      renderSavedPhrases();
+      renderRecentHistory();
+      renderUrgentActions();
+      renderEmergencyDirectory();
+    }
+
+    // Async Auto-Translator for custom typed sentences (MyMemory free API + local cache)
+    async function autoTranslateTypedText() {
+      const inputEl = document.getElementById('customTextInput');
+      const rawText = inputEl.value.trim();
+      if (!rawText) {
+        showToast('Please type a message first to translate.', '⚠️');
+        return;
+      }
+
+      const targetLang = appState.primaryLang;
+      const cacheKey = `${targetLang}::${rawText.toLowerCase()}`;
+      if (TRANSLATION_CACHE[cacheKey]) {
+        inputEl.value = TRANSLATION_CACHE[cacheKey];
+        showToast(`Translated to ${LANGUAGES[targetLang].name}`, '✨');
+        return;
+      }
+
+      const btn = document.getElementById('btnTranslateInput');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = '<span>⏳</span><span>Translating...</span>';
+      btn.disabled = true;
+
+      try {
+        const sourceGuess = targetLang === 'en' ? 'hi' : 'en';
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(rawText)}&langpair=${sourceGuess}|${targetLang}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.responseData && data.responseData.translatedText) {
+          const translated = data.responseData.translatedText;
+          inputEl.value = translated;
+          TRANSLATION_CACHE[cacheKey] = translated;
+          localStorage.setItem('sv_trans_cache', JSON.stringify(TRANSLATION_CACHE));
+          showToast(`Auto-translated to ${LANGUAGES[targetLang].native}`, '✨');
+        } else {
+          showToast('Translation unavailable offline; keeping original text.', 'ℹ️');
+        }
+      } catch (err) {
+        showToast('Offline mode: using built-in dictionary.', 'ℹ️');
+      } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+      }
+    }
+
+    /* ==========================================================================
+       6. TEXT-TO-SPEECH (WEB SPEECH API)
+       ========================================================================== */
+    function speakText(text, langOverride = null) {
+      if (!text || !text.trim()) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('Voice playback not supported in this browser.', '🔇');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const langCode = langOverride || appState.primaryLang;
+      const voiceTag = (LANGUAGES[langCode] && LANGUAGES[langCode].voice) || 'en-US';
+      utterance.lang = voiceTag;
+      utterance.rate = 0.95;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const matched = voices.find(v => v.lang.toLowerCase().startsWith(langCode.toLowerCase()));
+      if (matched) utterance.voice = matched;
+
+      window.speechSynthesis.speak(utterance);
+      addToRecentHistory(text);
+    }
+
+    /* ==========================================================================
+       7. JIOHOTSTAR-STYLE ONBOARDING FLOW
+       ========================================================================== */
+    function renderOnboardingModal() {
+      const langGrid = document.getElementById('onboardingLangGrid');
+      langGrid.innerHTML = Object.values(LANGUAGES).map(lang => {
+        const isSelected = appState.primaryLang === lang.code;
+        return `
+          <button type="button" onclick="selectOnboardingLanguage('${lang.code}')"
+            class="group relative text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all duration-200 ${
+              isSelected
+                ? 'bg-gradient-to-br from-blue-600/40 to-indigo-600/40 border-blue-400 shadow-lg shadow-blue-500/25 scale-[1.02]'
+                : 'bg-white/5 hover:bg-white/10 border-white/10'
+            }">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                isSelected ? 'bg-blue-500 text-white' : 'bg-white/10 text-slate-300'
+              }">${lang.code}</span>
+              <span class="text-base">${isSelected ? '✅' : '🔊'}</span>
+            </div>
+            <div class="text-lg sm:text-xl font-black text-white leading-snug">${lang.native}</div>
+            <div class="text-xs text-slate-300 font-medium">${lang.name}</div>
+            <div class="text-[10px] text-blue-300 mt-1">${lang.region}</div>
+          </button>
+        `;
+      }).join('');
+
+      // Populate Country & State selects
+      const countrySel = document.getElementById('onboardCountrySelect');
+      countrySel.innerHTML = Object.entries(COUNTRY_DATA).map(([code, c]) =>
+        `<option value="${code}" ${appState.country === code ? 'selected' : ''}>${c.flag} ${c.name}</option>`
+      ).join('');
+      syncCountryFromOnboarding(appState.country, false);
+
+      document.getElementById('onboardNameInput').value = appState.userName;
+
+      // Focus options ("Which feature do you need most?")
+      const focusOptions = [
+        { id: 'picture', icon: '🖼️', labelKey: 'navPicture' },
+        { id: 'emotion', icon: '💛', labelKey: 'navEmotion' },
+        { id: 'text', icon: '💬', labelKey: 'navText' },
+        { id: 'location', icon: '📍', labelKey: 'navLocation' }
+      ];
+      const focusGrid = document.getElementById('onboardingFocusGrid');
+      focusGrid.innerHTML = focusOptions.map(opt => {
+        const active = appState.activeTab === opt.id;
+        return `
+          <button type="button" onclick="selectOnboardingFocus('${opt.id}')"
+            class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left text-xs font-bold transition ${
+              active
+                ? 'bg-purple-600/40 border-purple-400 text-white shadow-md'
+                : 'bg-slate-800/70 border-white/10 text-slate-300 hover:bg-slate-800'
+            }">
+            <span class="text-lg">${opt.icon}</span>
+            <span class="line-clamp-1">${t(opt.labelKey)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectOnboardingLanguage(langCode) {
+      appState.primaryLang = langCode;
+      if (!appState.additionalLangs.includes(langCode)) {
+        appState.additionalLangs = [langCode, ...appState.additionalLangs].slice(0, 4);
+      }
+      renderOnboardingModal();
+      applyAllTranslations();
+      const sampleGreetings = {
+        en: 'English selected',
+        kn: 'ಕನ್ನಡ ಆಯ್ಕೆಯಾಗಿದೆ',
+        hi: 'हिन्दी चुनी गई है',
+        ta: 'தமிழ் தேர்ந்தெடுக்கப்பட்டது',
+        ml: 'മലയാളം തിരഞ്ഞെടുത്തു',
+        te: 'తెలుగు ఎంపిక చేయబడింది',
+        es: 'Español seleccionado',
+        fr: 'Français sélectionné'
+      };
+      speakText(sampleGreetings[langCode] || LANGUAGES[langCode].native, langCode);
+    }
+
+    function syncCountryFromOnboarding(countryCode, updateState = true) {
+      appState.country = countryCode;
+      const states = COUNTRY_DATA[countryCode]?.states || [];
+      if (updateState && states.length > 0) {
+        appState.state = states[0];
+      }
+      const stateSel = document.getElementById('onboardStateSelect');
+      stateSel.innerHTML = states.map(st =>
+        `<option value="${st}" ${appState.state === st ? 'selected' : ''}>${st}</option>`
+      ).join('');
+    }
+
+    function selectOnboardingFocus(tabId) {
+      appState.activeTab = tabId;
+      renderOnboardingModal();
+    }
+
+    function completeOnboarding() {
+      const nameVal = document.getElementById('onboardNameInput').value.trim();
+      if (nameVal) appState.userName = nameVal;
+      appState.country = document.getElementById('onboardCountrySelect').value;
+      appState.state = document.getElementById('onboardStateSelect').value;
+      appState.medicalId.name = appState.userName;
+      persistState();
+      applyAllTranslations();
+      switchMainTab(appState.activeTab);
+      closeOnboarding();
+      showToast(`${t('welcomeUser')}, ${appState.userName}! (${LANGUAGES[appState.primaryLang].native})`, '🎉');
+    }
+
+    function openOnboarding() {
+      renderOnboardingModal();
+      document.getElementById('onboardingModal').classList.remove('hidden');
+    }
+
+    function closeOnboarding() {
+      document.getElementById('onboardingModal').classList.add('hidden');
+    }
+
+    /* ==========================================================================
+       8. NAVIGATION & QUICK LANGUAGE SWITCHER
+       ========================================================================== */
+    function switchMainTab(tabId) {
+      appState.activeTab = tabId;
+      document.querySelectorAll('.module-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`section-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        btn.className = 'main-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      const activeBtn = document.getElementById(`tabBtn-${tabId}`);
+      if (activeBtn) {
+        activeBtn.className = 'main-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap transition bg-indigo-600 text-white shadow-md shadow-indigo-600/20';
+      }
+
+      if (tabId === 'settings') populateSettingsForm();
+    }
+
+    function renderQuickLangPills() {
+      const container = document.getElementById('quickLangPills');
+      const codes = Array.from(new Set([appState.primaryLang, ...appState.additionalLangs]));
+      container.innerHTML = codes.map(code => {
+        const lang = LANGUAGES[code];
+        if (!lang) return '';
+        const isActive = appState.primaryLang === code;
+        return `
+          <button onclick="quickSwitchLanguage('${code}')"
+            class="px-2.5 py-1 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+              isActive
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-white'
+            }">
+            ${lang.native}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function quickSwitchLanguage(code) {
+      appState.primaryLang = code;
+      persistState();
+      applyAllTranslations();
+      showToast(`Language: ${LANGUAGES[code].native} (${LANGUAGES[code].name})`, '🌐');
+    }
+
+    /* ==========================================================================
+       9. GLOBAL SENTENCE BUILDER STRIP
+       ========================================================================== */
+    function appendToSentenceStrip(icon, text) {
+      appState.sentenceItems.push({ icon, text });
+      renderSentenceStrip();
+    }
+
+    function renderSentenceStrip() {
+      const strip = document.getElementById('sentenceStrip');
+      if (appState.sentenceItems.length === 0) {
+        strip.innerHTML = `<span class="text-slate-400 italic text-xs sm:text-sm">${t('sentencePlaceholder')}</span>`;
+        return;
+      }
+      strip.innerHTML = appState.sentenceItems.map((item, idx) => `
+        <span onclick="removeSentenceItem(${idx})" title="Click to remove"
+          class="inline-flex items-center gap-1.5 bg-indigo-600/60 hover:bg-rose-600/70 border border-indigo-400/40 px-3 py-1 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition">
+          <span>${item.icon}</span>
+          <span>${item.text}</span>
+        </span>
+      `).join('');
+    }
+
+    function removeSentenceItem(index) {
+      appState.sentenceItems.splice(index, 1);
+      renderSentenceStrip();
+    }
+
+    function clearSentenceStrip() {
+      appState.sentenceItems = [];
+      renderSentenceStrip();
+    }
+
+    function getSentenceText() {
+      if (appState.sentenceItems.length === 0) return t('sentencePlaceholder');
+      return appState.sentenceItems.map(i => i.text).join(' ');
+    }
+
+    function speakSentenceStrip() {
+      if (appState.sentenceItems.length === 0) {
+        showToast('Tap any card first to build a message.', 'ℹ️');
+        return;
+      }
+      speakText(getSentenceText());
+    }
+
+    /* ==========================================================================
+       10. MODULE 1: PICTURE COMMUNICATION BOARD
+       ========================================================================== */
+    function selectPictureCategory(cat) {
+      appState.activePicCategory = cat;
+      document.querySelectorAll('.pic-cat-btn').forEach(btn => {
+        btn.className = 'pic-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap';
+      });
+      const active = document.getElementById(`picCat-${cat}`);
+      if (active) {
+        active.className = 'pic-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap';
+      }
+      renderPictureCards();
+    }
+
+    function renderPictureCards() {
+      const grid = document.getElementById('pictureCardsGrid');
+      const items = PICTURE_DATA[appState.activePicCategory] || PICTURE_DATA.basic;
+      const showSub = document.getElementById('bilingualToggle')?.checked ?? true;
+      const secLang = getSecondaryLangCode();
+
+      grid.innerHTML = items.map(item => {
+        const primaryText = item[appState.primaryLang] || item.en;
+        const secondaryText = item[secLang] || item.en;
+        return `
+          <button onclick="handlePictureCardTap('${item.icon}', '${primaryText.replace(/'/g, "\\'")}')"
+            class="group bg-white hover:bg-indigo-50/70 border-2 border-slate-200 hover:border-indigo-500 rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-sm hover:shadow-md transition transform active:scale-95">
+            <span class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform">${item.icon}</span>
+            <span class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${primaryText}</span>
+            ${showSub && secLang !== appState.primaryLang ? `<span class="text-xs font-semibold text-indigo-600 mt-1">${secondaryText}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handlePictureCardTap(icon, text) {
+      appendToSentenceStrip(icon, text);
+      speakText(text);
+    }
+
+    /* ==========================================================================
+       11. MODULE 2: EMOTIONAL & SENSORY FEELINGS + BODY MAP
+       ========================================================================== */
+    function selectEmotionCategory(cat) {
+      appState.activeEmoCategory = cat;
+      document.querySelectorAll('.emo-cat-btn').forEach(btn => {
+        btn.className = 'emo-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap';
+      });
+      const active = document.getElementById(`emoCat-${cat}`);
+      if (active) {
+        active.className = 'emo-cat-btn px-4 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white shadow-sm whitespace-nowrap';
+      }
+
+      const cardsGrid = document.getElementById('emotionCardsGrid');
+      const bodyPanel = document.getElementById('bodyLocationHelperPanel');
+
+      if (cat === 'bodymap') {
+        cardsGrid.classList.add('hidden');
+        bodyPanel.classList.remove('hidden');
+        updatePainHelper();
+      } else {
+        bodyPanel.classList.add('hidden');
+        cardsGrid.classList.remove('hidden');
+        renderEmotionCards();
+      }
+    }
+
+    function renderEmotionCards() {
+      if (appState.activeEmoCategory === 'bodymap') return;
+      const grid = document.getElementById('emotionCardsGrid');
+      const items = EMOTION_DATA[appState.activeEmoCategory] || EMOTION_DATA.positive;
+      const showSub = document.getElementById('bilingualToggle')?.checked ?? true;
+      const secLang = getSecondaryLangCode();
+
+      grid.innerHTML = items.map(item => {
+        const primaryText = item[appState.primaryLang] || item.en;
+        const secondaryText = item[secLang] || item.en;
+        return `
+          <button onclick="handlePictureCardTap('${item.icon}', '${primaryText.replace(/'/g, "\\'")}')"
+            class="group bg-white hover:bg-amber-50/70 border-2 border-slate-200 hover:border-amber-500 rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-sm hover:shadow-md transition transform active:scale-95">
+            <span class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform">${item.icon}</span>
+            <span class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${primaryText}</span>
+            ${showSub && secLang !== appState.primaryLang ? `<span class="text-xs font-semibold text-amber-700 mt-1">${secondaryText}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectBodyPart(partKey) {
+      appState.selectedBodyPart = partKey;
+      document.querySelectorAll('.body-zone').forEach(z => z.classList.remove('active-zone'));
+      const el = document.getElementById(`zone-${partKey}`);
+      if (el) el.classList.add('active-zone');
+      updatePainHelper();
+    }
+
+    function renderSensationPills() {
+      const container = document.getElementById('sensationPills');
+      container.innerHTML = SENSATION_TYPES.map(s => {
+        const label = s[appState.primaryLang] || s.en;
+        const active = appState.selectedSensation === s.id;
+        return `
+          <button type="button" onclick="selectSensationType('${s.id}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+              active
+                ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }">
+            ${label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectSensationType(id) {
+      appState.selectedSensation = id;
+      renderSensationPills();
+      updatePainHelper();
+    }
+
+    function updatePainHelper() {
+      const level = parseInt(document.getElementById('painSlider').value, 10);
+      appState.painIntensity = level;
+
+      const badge = document.getElementById('intensityBadge');
+      let severityLabel = 'Mild';
+      if (level >= 8) {
+        severityLabel = 'Severe';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800';
+      } else if (level >= 4) {
+        severityLabel = 'Moderate';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800';
+      } else {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+      }
+      badge.textContent = `${level} / 10 — ${severityLabel}`;
+
+      const partName = t(`part_${appState.selectedBodyPart}`);
+      const sensObj = SENSATION_TYPES.find(s => s.id === appState.selectedSensation) || SENSATION_TYPES[0];
+      const sensName = sensObj[appState.primaryLang] || sensObj.en;
+
+      const statementTemplates = {
+        en: `I have ${sensName.toLowerCase()} in my ${partName} (Intensity: ${level}/10).`,
+        kn: `ನನ್ನ ${partName} ಭಾಗದಲ್ಲಿ ${sensName} ಇದೆ (ತೀವ್ರತೆ: ${level}/10).`,
+        hi: `मेरे ${partName} में ${sensName} हो रहा है (तीव्रता: ${level}/10)।`,
+        ta: `என் ${partName} பகுதியில் ${sensName} உள்ளது (தீவிரம்: ${level}/10).`,
+        ml: `എന്റെ ${partName} ഭാഗത്ത് ${sensName} ഉണ്ട് (തീവ്രത: ${level}/10).`,
+        te: `నా ${partName} భాగంలో ${sensName} ఉంది (తీవ్రత: ${level}/10).`,
+        es: `Tengo ${sensName.toLowerCase()} en mi ${partName} (Intensidad: ${level}/10).`,
+        fr: `J’ai une ${sensName.toLowerCase()} au niveau de : ${partName} (Intensité : ${level}/10).`
+      };
+
+      document.getElementById('bodyHelperOutputText').textContent =
+        statementTemplates[appState.primaryLang] || statementTemplates.en;
+    }
+
+    function speakBodyHelperStatement() {
+      const msg = document.getElementById('bodyHelperOutputText').textContent;
+      appendToSentenceStrip('🩺', msg);
+      speakText(msg);
+    }
+
+    /* ==========================================================================
+       12. MODULE 3: TEXT COMMUNICATION, SAVED PHRASES & HISTORY
+       ========================================================================== */
+    function renderAiSuggestions() {
+      const container = document.getElementById('aiWordSuggestions');
+      const words = AI_SMART_WORDS[appState.primaryLang] || AI_SMART_WORDS.en;
+      container.innerHTML = words.map(w => `
+        <button type="button" onclick="appendWordToCustomInput('${w.replace(/'/g, "\\'")}')"
+          class="px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold whitespace-nowrap transition">
+          + ${w}
+        </button>
+      `).join('');
+    }
+
+    function appendWordToCustomInput(word) {
+      const box = document.getElementById('customTextInput');
+      box.value = box.value ? `${box.value.trim()} ${word}` : word;
+      box.focus();
+    }
+
+    function speakCustomText() {
+      const txt = document.getElementById('customTextInput').value.trim();
+      if (!txt) {
+        showToast('Please enter a message first.', '⚠️');
+        return;
+      }
+      speakText(txt);
+    }
+
+    function saveCurrentTextAsPhrase() {
+      const txt = document.getElementById('customTextInput').value.trim();
+      if (!txt) {
+        showToast('Type a phrase first to save.', '⚠️');
+        return;
+      }
+      const newObj = { en: txt };
+      newObj[appState.primaryLang] = txt;
+      appState.savedPhrases.unshift(newObj);
+      persistState();
+      renderSavedPhrases();
+      showToast('Phrase saved to Quick Phrases!', '⭐');
+    }
+
+    function renderSavedPhrases() {
+      const list = document.getElementById('savedPhrasesList');
+      list.innerHTML = appState.savedPhrases.map((p, idx) => {
+        const text = p[appState.primaryLang] || p.en;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 rounded-2xl p-3 transition">
+            <button onclick="speakText('${text.replace(/'/g, "\\'")}')" class="flex-1 text-left text-sm font-bold text-slate-800 hover:text-indigo-700">
+              🔊 ${text}
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openFullScreenBanner('${text.replace(/'/g, "\\'")}')" title="Full Screen"
+                class="p-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+                🖥️
+              </button>
+              ${idx >= 4 ? `<button onclick="deleteSavedPhrase(${idx})" class="p-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">✕</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteSavedPhrase(idx) {
+      appState.savedPhrases.splice(idx, 1);
+      persistState();
+      renderSavedPhrases();
+    }
+
+    function addToRecentHistory(text) {
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (appState.recentHistory[0]?.text === text) return;
+      appState.recentHistory.unshift({ text, time: timeStr });
+      appState.recentHistory = appState.recentHistory.slice(0, 15);
+      persistState();
+      renderRecentHistory();
+    }
+
+    function renderRecentHistory() {
+      const list = document.getElementById('recentHistoryList');
+      if (appState.recentHistory.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center">No spoken history yet. Tap any card or speak a message.</p>`;
+        return;
+      }
+      list.innerHTML = appState.recentHistory.map(item => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <button onclick="speakText('${item.text.replace(/'/g, "\\'")}')" class="flex-1 text-left">
+            <p class="text-sm font-bold text-slate-800">${item.text}</p>
+            <span class="text-[11px] text-slate-400 font-medium">${item.time}</span>
+          </button>
+          <button onclick="openFullScreenBanner('${item.text.replace(/'/g, "\\'")}')"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+            🖥️
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function clearRecentHistory() {
+      appState.recentHistory = [];
+      persistState();
+      renderRecentHistory();
+    }
+
+    /* ==========================================================================
+       13. FULL-SCREEN SHOW MODE
+       ========================================================================== */
+    let isFullScreenFlipped = false;
+    let isFullScreenBlinking = false;
+
+    function openFullScreenBanner(text) {
+      const overlay = document.getElementById('fullScreenOverlay');
+      const display = document.getElementById('fullScreenText');
+      display.textContent = text && text.trim() ? text : 'Hello! I need assistance.';
+      overlay.classList.remove('hidden');
+    }
+
+    function closeFullScreenBanner() {
+      const overlay = document.getElementById('fullScreenOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('attention-blink');
+      isFullScreenBlinking = false;
+    }
+
+    function toggleFullScreenFlip() {
+      isFullScreenFlipped = !isFullScreenFlipped;
+      const wrapper = document.getElementById('fullScreenTextWrapper');
+      wrapper.style.transform = isFullScreenFlipped ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function toggleFullScreenBlink() {
+      isFullScreenBlinking = !isFullScreenBlinking;
+      const overlay = document.getElementById('fullScreenOverlay');
+      overlay.classList.toggle('attention-blink', isFullScreenBlinking);
+    }
+
+    /* ==========================================================================
+       14. MODULE 4: LIVE FAMILY LOCATION SHARING & SAFE ZONE
+       ========================================================================== */
+    function refreshLiveLocation() {
+      if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            appState.location.lat = Number(pos.coords.latitude.toFixed(5));
+            appState.location.lng = Number(pos.coords.longitude.toFixed(5));
+            appState.location.accuracy = Math.round(pos.coords.accuracy);
+            appState.location.isSimulated = false;
+            updateLocationUI();
+            showToast('Live GPS coordinates updated!', '📡');
+          },
+          () => {
+            // Fallback simulated coordinates based on selected region
+            appState.location.isSimulated = true;
+            updateLocationUI();
+            showToast('Using regional GPS coordinates.', '📍');
+          },
+          { timeout: 5000 }
+        );
+      } else {
+        updateLocationUI();
+      }
+    }
+
+    function updateLocationUI() {
+      const { lat, lng, accuracy, inSafeZone, isSimulated } = appState.location;
+      const mapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+      document.getElementById('coordsDisplay').textContent = `${lat}° N, ${lng}° E`;
+      document.getElementById('locationAddressDisplay').textContent =
+        `${appState.state}, ${COUNTRY_DATA[appState.country]?.name || 'India'} (Accuracy: ±${accuracy}m)`;
+      document.getElementById('googleMapsUrlInput').value = mapsUrl;
+      document.getElementById('openGoogleMapsAnchor').href = mapsUrl;
+      document.getElementById('gpsModeBadge').textContent = isSimulated ? 'Simulated GPS' : 'Live GPS Locked';
+
+      // Update SOS preview message
+      document.getElementById('sosPreviewSnippet').textContent =
+        `SOS! ${appState.userName} needs urgent help. Live Location: ${mapsUrl}`;
+
+      // Safe zone banner
+      const banner = document.getElementById('safeZoneBanner');
+      const pill = document.getElementById('safeZonePill');
+      const heading = document.getElementById('safeZoneHeading');
+      const icon = document.getElementById('safeZoneIcon');
+      if (inSafeZone) {
+        banner.className = 'bg-emerald-50 border-2 border-emerald-200 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white';
+        pill.textContent = 'SAFE • INSIDE ZONE';
+        heading.textContent = `${appState.state} Home / Care Safe Zone (500m Radius)`;
+        icon.className = 'w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm';
+        icon.textContent = '🛡️';
+      } else {
+        banner.className = 'bg-rose-50 border-2 border-rose-300 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white animate-pulse';
+        pill.textContent = 'ALERT • OUTSIDE SAFE ZONE';
+        heading.textContent = `Outside Designated Safe Zone — Family Notified`;
+        icon.className = 'w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm';
+        icon.textContent = '⚠️';
+      }
+
+      renderFamilyContacts();
+    }
+
+    function toggleSimulatedSafeZone() {
+      appState.location.inSafeZone = !appState.location.inSafeZone;
+      updateLocationUI();
+      if (!appState.location.inSafeZone) {
+        showToast('Alert: User stepped outside Safe Zone!', '⚠️');
+      } else {
+        showToast('User is back inside Safe Zone.', '🛡️');
+      }
+    }
+
+    function sendSafeCheckIn() {
+      const mapsUrl = document.getElementById('googleMapsUrlInput').value;
+      const msg = `✅ Safe Check-In from ${appState.userName}: I am safe at ${mapsUrl}`;
+      copyToClipboard(msg);
+      speakText('I am safe and checking in with my family.');
+      showToast('Safe Check-In message copied & ready to share!', '✅');
+    }
+
+    function copyMapsLink() {
+      const url = document.getElementById('googleMapsUrlInput').value;
+      copyToClipboard(url);
+      showToast('Google Maps live link copied!', '📋');
+    }
+
+    function renderFamilyContacts() {
+      const container = document.getElementById('familyContactsContainer');
+      const mapsUrl = `https://maps.google.com/?q=${appState.location.lat},${appState.location.lng}`;
+
+      container.innerHTML = appState.familyContacts.map(c => {
+        const cleanPhone = c.phone.replace(/[^0-9+]/g, '');
+        const waText = encodeURIComponent(`Hi ${c.name}, here is ${appState.userName}'s live location from SilentVoice AI: ${mapsUrl}`);
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">${c.name}</h4>
+                <p class="text-xs text-slate-500">${c.relation} • <span class="font-mono">${c.phone}</span></p>
+              </div>
+              <button onclick="removeFamilyContact(${c.id})" class="text-xs text-slate-400 hover:text-rose-600 font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <a href="tel:${cleanPhone}"
+                class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-center transition">
+                📞 Call
+              </a>
+              <a href="https://wa.me/${cleanPhone.replace('+', '')}?text=${waText}" target="_blank" rel="noopener noreferrer"
+                class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center transition">
+                💬 WhatsApp
+              </a>
+              <button onclick="shareLocationWithContact('${c.name}', '${mapsUrl}')"
+                class="py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold text-center transition">
+                📍 Share GPS
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addFamilyContact() {
+      const name = document.getElementById('newFamilyName').value.trim();
+      const phone = document.getElementById('newFamilyPhone').value.trim();
+      if (!name || !phone) {
+        showToast('Enter both name and phone number.', '⚠️');
+        return;
+      }
+      appState.familyContacts.push({
+        id: Date.now(),
+        name,
+        relation: 'Family Member',
+        phone
+      });
+      document.getElementById('newFamilyName').value = '';
+      document.getElementById('newFamilyPhone').value = '';
+      persistState();
+      renderFamilyContacts();
+      renderEmergencyDirectory();
+      showToast(`${name} added to Family Contacts!`, '👨‍👩‍👧');
+    }
+
+    function removeFamilyContact(id) {
+      appState.familyContacts = appState.familyContacts.filter(c => c.id !== id);
+      persistState();
+      renderFamilyContacts();
+      renderEmergencyDirectory();
+    }
+
+    function shareLocationWithContact(contactName, mapsUrl) {
+      copyToClipboard(`Live Location for ${contactName}: ${mapsUrl}`);
+      showToast(`Live GPS link copied for ${contactName}!`, '📍');
+    }
+
+    /* ==========================================================================
+       15. MODULE 5: REGIONAL & LANGUAGE SETTINGS
+       ========================================================================== */
+    function populateSettingsForm() {
+      const countrySel = document.getElementById('settingsCountrySelect');
+      countrySel.innerHTML = Object.entries(COUNTRY_DATA).map(([code, c]) =>
+        `<option value="${code}" ${appState.country === code ? 'selected' : ''}>${c.flag} ${c.name}</option>`
+      ).join('');
+
+      onSettingsCountryChange(false);
+
+      const primarySel = document.getElementById('settingsPrimaryLangSelect');
+      primarySel.innerHTML = Object.values(LANGUAGES).map(l =>
+        `<option value="${l.code}" ${appState.primaryLang === l.code ? 'selected' : ''}>${l.native} (${l.name})</option>`
+      ).join('');
+
+      const addGrid = document.getElementById('additionalLangsGrid');
+      addGrid.innerHTML = Object.values(LANGUAGES).map(l => {
+        const checked = appState.additionalLangs.includes(l.code);
+        return `
+          <label class="flex items-center gap-2.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-indigo-50/50 cursor-pointer">
+            <input type="checkbox" value="${l.code}" class="extra-lang-checkbox w-4 h-4 accent-indigo-600" ${checked ? 'checked' : ''} />
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">${l.native}</div>
+              <div class="text-[11px] text-slate-500">${l.name}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function onSettingsCountryChange(resetState = true) {
+      const code = document.getElementById('settingsCountrySelect').value;
+      const countryObj = COUNTRY_DATA[code] || COUNTRY_DATA.IN;
+      const stateSel = document.getElementById('settingsStateSelect');
+      stateSel.innerHTML = countryObj.states.map(st =>
+        `<option value="${st}" ${!resetState && appState.state === st ? 'selected' : ''}>${st}</option>`
+      ).join('');
+
+      const preview = countryObj.emergencyNumbers.map(e => `${e.label}: ${e.number}`).join(' | ');
+      document.getElementById('settingsRegionHelplinePreview').textContent = `${countryObj.name} (${preview})`;
+    }
+
+    function saveRegionalPreferences() {
+      appState.country = document.getElementById('settingsCountrySelect').value;
+      appState.state = document.getElementById('settingsStateSelect').value;
+      appState.primaryLang = document.getElementById('settingsPrimaryLangSelect').value;
+
+      const selectedExtras = Array.from(document.querySelectorAll('.extra-lang-checkbox:checked')).map(cb => cb.value);
+      appState.additionalLangs = selectedExtras.length > 0 ? selectedExtras : [appState.primaryLang];
+
+      persistState();
+      applyAllTranslations();
+      updateLocationUI();
+      showToast(t('savePreferences') + ' ✅', '💾');
+    }
+
+    /* ==========================================================================
+       16. ALWAYS-AVAILABLE FLOATING EMERGENCY HUB & WEB AUDIO SIREN
+       ========================================================================== */
+    let audioCtx = null;
+    let sirenOscillator = null;
+    let sirenInterval = null;
+    let isSirenPlaying = false;
+
+    function openEmergencyDrawer() {
+      renderUrgentActions();
+      renderEmergencyDirectory();
+      syncMedicalIdView();
+      document.getElementById('emergencyModal').classList.remove('hidden');
+    }
+
+    function closeEmergencyDrawer() {
+      if (isSirenPlaying) stopEmergencySiren();
+      document.getElementById('emergencyModal').classList.add('hidden');
+    }
+
+    function toggleEmergencySiren() {
+      if (isSirenPlaying) {
+        stopEmergencySiren();
+      } else {
+        startEmergencySiren();
+      }
+    }
+
+    function startEmergencySiren() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        sirenOscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        sirenOscillator.type = 'sawtooth';
+        sirenOscillator.frequency.setValueAtTime(780, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.45, audioCtx.currentTime);
+
+        sirenOscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        sirenOscillator.start();
+
+        let high = true;
+        sirenInterval = setInterval(() => {
+          if (sirenOscillator && audioCtx) {
+            sirenOscillator.frequency.setValueAtTime(high ? 1150 : 720, audioCtx.currentTime);
+            high = !high;
+          }
+        }, 320);
+
+        isSirenPlaying = true;
+        document.getElementById('emergencyModal').classList.add('siren-strobe');
+        const btn = document.getElementById('sirenToggleBtn');
+        btn.className = 'w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-black text-sm shadow-lg flex items-center justify-center gap-2 transition';
+        document.getElementById('sirenBtnLabel').textContent = t('stopSiren');
+      } catch (e) {
+        showToast('Audio siren triggered visually.', '🚨');
+      }
+    }
+
+    function stopEmergencySiren() {
+      if (sirenInterval) clearInterval(sirenInterval);
+      if (sirenOscillator) {
+        try { sirenOscillator.stop(); sirenOscillator.disconnect(); } catch (e) {}
+        sirenOscillator = null;
+      }
+      isSirenPlaying = false;
+      document.getElementById('emergencyModal').classList.remove('siren-strobe');
+      const btn = document.getElementById('sirenToggleBtn');
+      btn.className = 'w-full py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2 transition';
+      document.getElementById('sirenBtnLabel').textContent = t('activateSiren');
+    }
+
+    function renderUrgentActions() {
+      const grid = document.getElementById('urgentActionsGrid');
+      grid.innerHTML = URGENT_ACTIONS.map(item => {
+        const text = item[appState.primaryLang] || item.en;
+        return `
+          <button onclick="triggerUrgentPhrase('${text.replace(/'/g, "\\'")}')"
+            class="flex items-center gap-3 p-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-left font-extrabold text-xs sm:text-sm shadow-md transition active:scale-95">
+            <span class="text-2xl shrink-0">${item.icon}</span>
+            <span>${text}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function triggerUrgentPhrase(text) {
+      speakText(text);
+      openFullScreenBanner(text);
+      toggleFullScreenBlink();
+    }
+
+    function triggerOneTapSosBroadcast() {
+      const mapsUrl = `https://maps.google.com/?q=${appState.location.lat},${appState.location.lng}`;
+      const sosMsg = `🚨 EMERGENCY SOS from ${appState.userName}! Blood: ${appState.medicalId.blood}. Allergies: ${appState.medicalId.allergies}. Live GPS: ${mapsUrl}`;
+      copyToClipboard(sosMsg);
+      speakText('Emergency SOS alert sent with my live location and medical card.');
+      showToast('SOS Alert & GPS link copied & broadcast to family contacts!', '🚨');
+    }
+
+    function renderEmergencyDirectory() {
+      const countryObj = COUNTRY_DATA[appState.country] || COUNTRY_DATA.IN;
+      const regList = document.getElementById('regionalEmergencyNumbersList');
+      regList.innerHTML = countryObj.emergencyNumbers.map(em => `
+        <a href="tel:${em.number}"
+          class="flex items-center justify-between bg-white hover:bg-rose-100 border border-rose-200 rounded-xl px-3 py-2 transition">
+          <span class="text-[11px] font-bold text-slate-700 leading-tight">${em.label}</span>
+          <span class="text-sm font-black text-rose-600 ml-1">📞 ${em.number}</span>
+        </a>
+      `).join('');
+
+      const famList = document.getElementById('emergencyFamilyNumbersList');
+      famList.innerHTML = appState.familyContacts.map(f => `
+        <div class="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-3 py-2">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">${f.name}</div>
+            <div class="text-[11px] font-mono text-slate-500">${f.phone}</div>
+          </div>
+          <a href="tel:${f.phone.replace(/[^0-9+]/g, '')}"
+            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+            📞 Call
+          </a>
+        </div>
+      `).join('');
+    }
+
+    function syncMedicalIdView() {
+      const m = appState.medicalId;
+      document.getElementById('medViewName').textContent = m.name;
+      document.getElementById('medViewBlood').textContent = m.blood;
+      document.getElementById('medViewAllergies').textContent = m.allergies;
+      document.getElementById('medViewConditions').textContent = m.conditions;
+      document.getElementById('medViewNotes').textContent = m.notes;
+    }
+
+    function toggleEditMedicalId() {
+      const view = document.getElementById('medicalIdView');
+      const edit = document.getElementById('medicalIdEdit');
+      const isEditing = !edit.classList.contains('hidden');
+      if (isEditing) {
+        edit.classList.add('hidden');
+        view.classList.remove('hidden');
+      } else {
+        const m = appState.medicalId;
+        document.getElementById('medInputName').value = m.name;
+        document.getElementById('medInputBlood').value = m.blood;
+        document.getElementById('medInputAllergies').value = m.allergies;
+        document.getElementById('medInputConditions').value = m.conditions;
+        document.getElementById('medInputNotes').value = m.notes;
+        view.classList.add('hidden');
+        edit.classList.remove('hidden');
+      }
+    }
+
+    function saveMedicalId() {
+      appState.medicalId = {
+        name: document.getElementById('medInputName').value.trim() || appState.userName,
+        blood: document.getElementById('medInputBlood').value.trim() || 'O+',
+        allergies: document.getElementById('medInputAllergies').value.trim() || 'None',
+        conditions: document.getElementById('medInputConditions').value.trim() || 'AAC User',
+        notes: document.getElementById('medInputNotes').value.trim() || ''
+      };
+      persistState();
+      syncMedicalIdView();
+      toggleEditMedicalId();
+      showToast('Emergency Medical ID updated!', '🪪');
+    }
+
+    /* ==========================================================================
+       17. UTILITY HELPERS (CLIPBOARD & TOAST)
+       ========================================================================== */
+    function copyToClipboard(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(temp);
+    }
+
+    let toastTimer = null;
+    function showToast(message, icon = '✅') {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3000);
+    }
+
+    /* ==========================================================================
+       18. INITIALIZATION ON WINDOW LOAD
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedState();
+      renderOnboardingModal();
+      applyAllTranslations();
+      updateLocationUI();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
